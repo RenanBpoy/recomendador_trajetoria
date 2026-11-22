@@ -294,8 +294,7 @@ class UfsmAuthService:
         return LoginResult(
             usuario=AuthUser(user_id, ""),
             sessao=AuthSession(token, "", seconds, "bearer"),
-            perfil=UserProfile(user_id, binding["matricula"], binding["cursoCodigo"], binding["nome"],
-                               ppc_id=binding.get("ppcId")),
+            perfil=await self.profile(token),
         )
 
     @staticmethod
@@ -306,7 +305,7 @@ class UfsmAuthService:
         if not self.settings.ufsm_auth_enabled or not re.fullmatch(r"ufsm_[A-Za-z0-9_-]{43}", token):
             raise AuthenticationError("Sessão UFSM inválida ou expirada.")
         row = (await self.session.execute(text("""
-            select u.id, s.matricula, s.curso_codigo, u.nome, s.grade_academica
+            select u.id, s.matricula, s.curso_codigo, u.nome, s.grade_academica, u.avatar_path
             from private.ufsm_sessao s join public.usuario u on u.id = s.usuario_id
             where s.token_hash = :token and s.expira_em > now()
               and u.ufsm_id_pessoa is not null
@@ -319,7 +318,7 @@ class UfsmAuthService:
             for component in grade.get("componentes", [])
             if component.get("disciplina_codigo") and (component.get("tentativa_oficial") or {}).get("cumprido")
         ) if isinstance(grade, dict) else frozenset()
-        return UserProfile(*row[:4], ppc_id=self._curriculum_id(grade), disciplinas_cumpridas_oficiais=completed)
+        return UserProfile(*row[:4], ppc_id=self._curriculum_id(grade), avatar_path=row[5], disciplinas_cumpridas_oficiais=completed)
 
     async def grade(self, token: str) -> dict:
         if not self.settings.ufsm_auth_enabled or not re.fullmatch(r"ufsm_[A-Za-z0-9_-]{43}", token):

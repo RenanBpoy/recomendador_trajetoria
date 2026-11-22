@@ -154,12 +154,26 @@ function Questionario() {
           {currentQuestion.texto}
         </QuestionnaireQuestion>
 
-        <AgreementScale
-          guideRef={answerGuideRef}
-          selectedValue={currentQuestion.resposta}
-          onChange={handleAnswer}
-          disabled={saving}
-        />
+        {currentQuestion.tipo_resposta === 'ESCOLHA_UNICA' ? (
+          <fieldset className="questionnaire-context-options" ref={answerGuideRef} disabled={saving}>
+            <legend>Selecione uma opção</legend>
+            {currentQuestion.opcoes_resposta.map((option) => (
+              <label key={option.valor} className={currentQuestion.resposta === option.valor ? 'is-selected' : ''}>
+                <input type="radio" name={`question-${currentQuestion.id}`} value={option.valor}
+                  checked={currentQuestion.resposta === option.valor}
+                  onChange={() => handleAnswer(option.valor)} />
+                <span>{option.texto}</span>
+              </label>
+            ))}
+          </fieldset>
+        ) : (
+          <AgreementScale
+            guideRef={answerGuideRef}
+            selectedValue={currentQuestion.resposta}
+            onChange={handleAnswer}
+            disabled={saving}
+          />
+        )}
 
         <aside className="questionnaire-hint">
           <Info size={17} aria-hidden="true" />

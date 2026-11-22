@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertCircle, ArrowLeft, CalendarCheck2, Lightbulb, RefreshCw } from 'lucide-react'
+import { AlertCircle, ArrowLeft, CalendarCheck2, Download, Lightbulb, RefreshCw } from 'lucide-react'
 import AppHeader from '../../components/AppHeader/AppHeader'
 import BottomNav from '../../components/BottomNav/BottomNav'
 import RecommendationDisciplineCard from '../../components/RecommendationDisciplineCard/RecommendationDisciplineCard'
@@ -18,6 +18,9 @@ function Recomendacao() {
   const [applyingPlan, setApplyingPlan] = useState(false)
   const [planFeedback, setPlanFeedback] = useState('')
   const [planError, setPlanError] = useState('')
+  const [exportingPdf, setExportingPdf] = useState(false)
+  const [pdfFeedback, setPdfFeedback] = useState('')
+  const [pdfError, setPdfError] = useState('')
 
   async function loadRecommendation(force = false) {
     setLoading(true)
@@ -70,6 +73,22 @@ function Recomendacao() {
     }))
   )), [disciplines])
 
+  async function exportPdf() {
+    if (!recommendation || exportingPdf) return
+    setExportingPdf(true)
+    setPdfError('')
+    setPdfFeedback('')
+    try {
+      const { downloadRecommendationPdf } = await import('../../utils/recommendationPdf.mjs')
+      await downloadRecommendationPdf(recommendation)
+      setPdfFeedback('PDF gerado. Confira os downloads do navegador.')
+    } catch {
+      setPdfError('Não foi possível gerar o PDF. Tente novamente.')
+    } finally {
+      setExportingPdf(false)
+    }
+  }
+
   async function applyPlan() {
     setApplyingPlan(true)
     setPlanFeedback('')
@@ -121,7 +140,16 @@ function Recomendacao() {
                 <p>{recommendation.mensagem}</p>
               </div>
               <strong>{formatRoundedHours(recommendation.horas_semanais)} h/semana</strong>
+              <button className="recommendation-export-button" type="button"
+                disabled={exportingPdf} onClick={exportPdf} aria-busy={exportingPdf}
+                aria-label={exportingPdf ? 'Gerando PDF da recomendação' : 'Exportar recomendação em PDF'}
+                title={exportingPdf ? 'Gerando PDF...' : 'Exportar em PDF'}>
+                {exportingPdf ? <RefreshCw className="recommendation-state__spinner" size={16} aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
+              </button>
             </section>
+
+              {pdfFeedback && <p className="recommendation-plan-feedback is-success" role="status">{pdfFeedback}</p>}
+              {pdfError && <p className="recommendation-plan-feedback is-error" role="alert">{pdfError}</p>}
 
             <section className="recommendation-schedule" aria-labelledby="recommendation-schedule-title">
               <div className="recommendation-section-heading">

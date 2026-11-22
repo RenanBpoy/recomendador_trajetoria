@@ -1,11 +1,13 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, Request, UploadFile, status
+from fastapi import APIRouter, Body, Depends, File, Request, UploadFile, status
 
-from app.dependencies.auth import CurrentAccessToken, CurrentProfileDep, PerfilServiceDep, require_legacy_profile_features
+from app.dependencies.auth import CurrentAccessToken, CurrentProfileDep, DatabaseSession, PerfilServiceDep, require_legacy_profile_features
 from app.services.ufsm_auth import LOCAL_PREFIX
+from app.services.avatar_mascote import save_mascot_avatar
 from app.schemas.auth import (
     EmailUpdateOut,
+    MascotAvatarRequest,
     OperationMessageOut,
     SelectCurriculumRequest,
     UpdateEmailRequest,
@@ -225,3 +227,29 @@ async def delete_avatar(
         data=UserProfileOut.model_validate(updated),
         meta=response_meta(request),
     )
+
+
+
+@router.put(
+    "/avatar-mascote",
+    response_model=ApiResponse[UserProfileOut],
+    summary="Escolher um avatar do Salomão",
+    description="Preferência local disponível também para sessões UFSM. Atualiza apenas o avatar do usuário autenticado, persistindo entre logins. Não altera os dados institucionais. Envie null para voltar ao ícone padrão.",
+    responses={
+        200: {"content": {"application/json": {"examples": {"avatar_salvo": {"value": {
+            "data": {"id": "00000000-0000-0000-0000-000000000001", "matricula": "202600001",
+                     "curso_codigo": "314", "nome": "Estudante de exemplo", "avatar_mascote": "reading"},
+            "meta": {"request_id": "exemplo-avatar"}
+        }}}}}},
+        401: {"model": ErrorResponse}, 404: {"model": ErrorResponse}, 422: {"model": ErrorResponse},
+    },
+)
+async def select_mascot_avatar(
+    request: Request, profile: CurrentProfileDep, session: DatabaseSession,
+    body: MascotAvatarRequest = Body(openapi_examples={
+        "salomao_lendo": {"value": {"avatar_mascote": "reading"}},
+        "icone_padrao": {"value": {"avatar_mascote": None}},
+    }),
+) -> ApiResponse[UserProfileOut]:
+    updated = await save_mascot_avatar(session, profile, body.avatar_mascote)
+    return ApiResponse(data=UserProfileOut.model_validate(updated), meta=response_meta(request))

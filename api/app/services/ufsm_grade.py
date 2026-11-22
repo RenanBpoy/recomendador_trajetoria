@@ -18,6 +18,9 @@ def _attempt(row):
     return {
         "disciplina_codigo": _code(row.get("disciplinaCodigo")),
         "disciplina": row.get("disciplinaNome"),
+        "carga_horaria": row.get("cargaHoraria"),
+        "creditos": row.get("creditos"),
+        "estrutura": row.get("estrutura"),
         "ano": period.get("ano"),
         "semestre": period.get("semestre"),
         "situacao_final": status.get("descricao"),
@@ -136,6 +139,10 @@ def build_grade(binding, ppc, raw_components, raw_history, raw_recognized, raw_e
         },
         "componentes": components,
         "historico": history,
+        "aproveitamentos_requisitos": [
+            _attempt(row) for row in _items(raw_recognized)
+            if row.get("ppcId") == ppc_id and (row.get("situacao") or {}).get("cumprido") is True
+        ],
         "equivalencias": rules,
         "ano_ingresso": binding.get("anoIngresso"),
     }
@@ -159,5 +166,7 @@ def _component(row):
         "semestre_recomendado": row.get("semestreRecomendado") or None,
         "ordem_semestre": row.get("ordemSemestre"),
         "carga_horaria": row.get("cargaHoraria") or 0,
+        "creditos": row.get("creditos"),
+        "estrutura": row.get("estrutura"),
         "tipo_componente": row.get("tipoComponente"),
     }

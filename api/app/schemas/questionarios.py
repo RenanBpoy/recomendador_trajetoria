@@ -2,7 +2,10 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
+
+
+from app.domain.questionario_contexto import OPCOES_CONTEXTUAIS, pergunta_contextual
 
 
 class QuestionarioRespostaRequest(BaseModel):
@@ -25,6 +28,22 @@ class QuestionarioPerguntaOut(BaseModel):
     peso_recomendacao: float
     resposta_invertida: bool
     resposta: int | None = None
+
+
+    @computed_field
+    @property
+    def tipo_resposta(self) -> str:
+        return "ESCOLHA_UNICA" if pergunta_contextual(self.codigo) else "ESCALA"
+
+    @computed_field
+    @property
+    def influencia_recomendacao(self) -> bool:
+        return not pergunta_contextual(self.codigo)
+
+    @computed_field
+    @property
+    def opcoes_resposta(self) -> list[dict[str, int | str]]:
+        return list(OPCOES_CONTEXTUAIS.get(self.codigo, ()))
 
 
 class QuestionarioSecaoOut(BaseModel):

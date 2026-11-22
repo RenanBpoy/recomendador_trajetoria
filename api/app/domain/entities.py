@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 from typing import Generic, TypeVar
 from uuid import UUID
+from app.domain.avatar_mascote import mascot_from_path
 
 T = TypeVar("T")
 
@@ -283,6 +284,10 @@ class UserProfile:
     avatar_path: str | None = None
     avatar_url: str | None = None
     disciplinas_cumpridas_oficiais: frozenset[str] = frozenset()
+
+    @property
+    def avatar_mascote(self) -> str | None:
+        return mascot_from_path(self.avatar_path)
 
 
 @dataclass(frozen=True, slots=True)

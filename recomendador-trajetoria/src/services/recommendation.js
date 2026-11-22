@@ -38,7 +38,7 @@ function cacheKey(ano, semestre) {
   const user = auth?.usuario?.id || auth?.perfil?.id || 'sem-usuario'
   const curriculum = auth?.perfil?.ppc_id || 'sem-ppc'
   const period = ano && semestre ? `${ano}/${semestre}` : `atual:${academicPeriodCacheKey()}`
-  return `${user}:recommendation:v3:${curriculum}:${period}`
+  return `${user}:recommendation:v4-requisitos:${curriculum}:${period}`
 }
 
 export function invalidateRecommendationCache() {

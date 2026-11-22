@@ -9,7 +9,7 @@ import BalaoMascote from '../BalaoMascote/BalaoMascote'
 import '../FirstAccessGuide/FirstAccessGuide.css'
 import './ProfileGuide.css'
 
-const steps = [
+const legacySteps = [
 
   {
     target: 'personal',
@@ -37,7 +37,26 @@ const steps = [
 
 ]
 
-function ProfileGuide({ userId }) {
+const institutionalSteps = [
+  {
+    target: 'personal',
+    placement: 'top',
+    text: 'Aqui você confere a identificação recebida da UFSM. Nome e dados de acesso são gerenciados pela universidade, sem edição pelo aplicativo.',
+  },
+  {
+    target: 'academic',
+    placement: 'top',
+    text: 'Neste card estão seu curso, matrícula e PPC oficiais. Eu recebo essas informações da UFSM para organizar sua grade.',
+  },
+  {
+    target: 'help',
+    placement: 'top',
+    text: 'Em “Ajuda e suporte”, explico como conferir os dados acadêmicos e atualizar seu acesso. Você também pode rever nosso guia inicial por aqui!',
+  },
+]
+
+function ProfileGuide({ userId, institutional = false }) {
+  const steps = institutional ? institutionalSteps : legacySteps
   const [open, setOpen] = useState(() => (
     Boolean(userId)
     && !shouldShowFirstAccessGuide(userId)
@@ -75,7 +94,7 @@ function ProfileGuide({ userId }) {
     }
     setTarget(null)
     setStepIndex((current) => current + 1)
-  }, [finishGuide, stepIndex])
+  }, [finishGuide, stepIndex, steps.length])
 
   if (!open) return null
 

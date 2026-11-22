@@ -8,6 +8,8 @@ import { useStoredAuth } from '../../hooks/useStoredAuth'
 import './TambemAnalisamos.css'
 
 const reasonDetails = {
+  PRE_REQUISITO_NAO_CUMPRIDO: { label: 'Pré-requisito não cumprido', tone: 'pink', Icon: ShieldAlert },
+  PRE_REQUISITO_NAO_VERIFICAVEL: { label: 'Pré-requisito não verificado', tone: 'yellow', Icon: ShieldAlert },
   CONFLITO_HORARIO: { label: 'Conflito de horário', tone: 'pink', Icon: Clock3 },
   LIMITE_CARGA: { label: 'Limite de carga', tone: 'yellow', Icon: Gauge },
   LIMITE_ALTO_RISCO: { label: 'Limite de alto risco', tone: 'pink', Icon: ShieldAlert },
@@ -47,6 +49,13 @@ export default function TambemAnalisamos() {
           <h2>O Salomão também analisou estas disciplinas</h2>
           <p>O Salomão também considerou estas disciplinas, mas encontrou motivos para não incluí-las na recomendação atual.</p>
         </section>
+
+        {state.data?.alertas?.filter((message) => /pré-requisit/i.test(message)).map((message) => (
+          <section className="also-analyzed-state" key={message} role="status">
+            <ShieldAlert size={21} aria-hidden="true" />
+            <p>{message}</p>
+          </section>
+        ))}
 
         {state.error && (
           <section className="also-analyzed-state" role="alert">

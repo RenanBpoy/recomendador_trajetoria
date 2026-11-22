@@ -110,3 +110,9 @@
   .recommendation-summary__icon { display: none; }
   .recommendation-summary > strong { grid-column: 1; }
 }
+
+.recommendation-summary { padding-right: 48px; }
+.recommendation-export-button { position: absolute; top: 10px; right: 9px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; }
+.recommendation-export-button:hover:not(:disabled) { color: var(--cyan); border-color: var(--border); background: var(--surface); }
+.recommendation-export-button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.recommendation-export-button:disabled { opacity: .65; cursor: wait; }

@@ -7,7 +7,7 @@ const QUESTIONNAIRE_TTL = 10 * 60 * 1000
 
 function cacheKey() {
   const auth = getStoredAuth()
-  return `${auth?.usuario?.id || auth?.perfil?.id || 'sem-usuario'}:current-questionnaire`
+  return `${auth?.usuario?.id || auth?.perfil?.id || 'sem-usuario'}:current-questionnaire:context-v1`
 }
 
 export function getCurrentQuestionnaire({ force = false } = {}) {

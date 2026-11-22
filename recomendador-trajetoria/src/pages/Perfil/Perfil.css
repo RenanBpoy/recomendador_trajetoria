@@ -48,3 +48,5 @@
 .profile-help__confirmation > strong { display: block; color: #ffd9e2; font-size: 11px; line-height: 1.4; }
 .profile-help__confirmation > p { margin: 6px 0 12px; color: #d7b7c1; font-size: 9px; line-height: 1.55; }
 .profile-page input[type='date'] { color-scheme: dark; }
+
+.profile-help__actions.is-single { grid-template-columns: minmax(0, 1fr); }

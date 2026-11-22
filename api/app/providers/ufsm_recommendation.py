@@ -9,6 +9,7 @@ from app.domain.entities import (
     ComponenteCurricular, Curriculo, DisciplinaEquivalencia, EstatisticaDisciplina,
     HorarioOfertaTurma, ItemHistoricoEscolar, OfertaTurma, Page, PeriodoAcademico,
 )
+from app.services.requisitos_recomendacao import RequisitosRecomendacao
 from app.services.ufsm_offerings import (
     OFFER_CACHE_TTL, cached_academic_data, cached_offering_courses, normalize_offering,
 )
@@ -62,6 +63,34 @@ class UfsmRecommendationProvider:
         self.snapshot = snapshot
         self.profile = profile
         self.legacy = legacy
+
+    async def get_recommendation_requirements(self, ppc_id, candidates, equivalent_codes):
+        rules = await cached_academic_data(self.auth, self.token, f"/ppcs/{ppc_id}/requisitos", ttl=1800)
+        codes = {c.disciplina_codigo for c in candidates if c.disciplina_codigo}
+        by_code = {}
+        for rule in rules:
+            if rule.get("ppcId") != ppc_id or not rule.get("disciplinaCodigo"):
+                raise DataSourceUnavailableError("A DTI retornou requisitos de um PPC diferente ou inválido.")
+            code = rule["disciplinaCodigo"]
+            if code in by_code:
+                raise DataSourceUnavailableError("A DTI retornou regras duplicadas para a mesma disciplina.")
+            by_code[code] = rule
+        sem_cadastro = False
+        if not rules and codes:
+            code = sorted(codes)[0]
+            row = await cached_academic_data(self.auth, self.token,
+                f"/ppcs/{ppc_id}/disciplinas/{quote(code, safe='')}/requisitos",
+                ttl=1800, object_result=True)
+            if row.get("ppcId") != ppc_id or row.get("disciplinaCodigo") != code:
+                raise DataSourceUnavailableError("A DTI retornou requisitos incompatíveis com o PPC.")
+            status = row.get("situacaoRequisitos")
+            if status == "INFORMADOS":
+                raise DataSourceUnavailableError("A listagem de requisitos da DTI está incompleta.")
+            if status not in {"SEM_REQUISITOS", "SEM_REGRAS_CADASTRADAS"}:
+                raise DataSourceUnavailableError("A DTI não informou a situação dos requisitos.")
+            sem_cadastro = status == "SEM_REGRAS_CADASTRADAS"
+        return RequisitosRecomendacao(by_code, self.snapshot, self.profile, equivalent_codes,
+                                      sem_cadastro=sem_cadastro)
 
     async def get_curriculum(self, ppc_id):
         row = self.snapshot["curriculo"]

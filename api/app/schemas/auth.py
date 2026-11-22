@@ -4,6 +4,7 @@ from typing import Self
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from app.domain.avatar_mascote import SALOMAO_AVATARS
 
 
 class SignupRequest(BaseModel):
@@ -82,6 +83,19 @@ class UserProfileOut(AuthSchema):
     ppc_id: int | None = None
     data_nascimento: date | None = None
     avatar_url: str | None = None
+    avatar_mascote: str | None = None
+
+
+class MascotAvatarRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    avatar_mascote: str | None
+
+    @field_validator("avatar_mascote")
+    @classmethod
+    def validate_mascot(cls, value):
+        if value is not None and value not in SALOMAO_AVATARS:
+            raise ValueError("Escolha uma das imagens disponíveis do Salomão.")
+        return value
 
 
 class UpdatePersonalDataRequest(BaseModel):

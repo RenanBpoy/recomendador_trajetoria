@@ -40,6 +40,13 @@ reprovação conhecida abaixo de 25%, oferta com horário, ausência de conflito
 espaço no limite semanal calculado. A disciplina adiantada não recebe o bônus
 de 20 pontos reservado às matérias do semestre atual.
 
+Pré-requisitos formais
+---------------------
+O motor respeita as regras E/OU do PPC antes da seleção por carga/risco.
+Aprovações, aproveitamentos e equivalências cumprem exigências anteriores.
+Correquisitos são conferidos na seleção final, inclusive em cascata.
+Ausência de cadastro na DTI é sinalizada; condições incompletas bloqueiam.
+
 Trabalhos de conclusão
 ----------------------
 Componentes relacionados a TCC, trabalho de conclusão ou trabalho de
@@ -57,6 +64,7 @@ from uuid import UUID
 
 from app.core.academic_period import current_academic_period
 from app.core.errors import ApplicationError, ResourceNotFoundError
+from app.domain.questionario_contexto import pergunta_contextual
 from app.domain.entities import (
     ComponenteCurricular,
     Curriculo,
@@ -345,6 +353,13 @@ class RecomendacaoService:
                 )
             )
         )
+        requirements_loader = getattr(self._provider, "get_recommendation_requirements", None)
+        requirements = await requirements_loader(curriculum.id, candidates, equivalent_codes) if requirements_loader else None
+        possible_codes = frozenset(c.disciplina_codigo for c in candidates if c.disciplina_codigo)
+        blocked_requirements = {
+            code: (block.codigo, block.motivo) for code in possible_codes
+            if requirements and (block := requirements.avaliar(code, possible_codes)) is not None
+        }
         recommendation_offerings = getattr(self._provider, "list_recommendation_offerings", None)
         if recommendation_offerings is None:
             offerings_page = await self._provider.list_class_offerings(
@@ -353,6 +368,7 @@ class RecomendacaoService:
         else:
             offering_codes = {
                 code for component in candidates
+                if component.disciplina_codigo not in blocked_requirements
                 for code in self._equivalent_codes(component.disciplina_codigo, equivalent_codes)
             }
             offerings_page = await recommendation_offerings(
@@ -433,20 +449,36 @@ class RecomendacaoService:
             context.semestre_curricular,
             curriculum.periodos_ideais,
         )
-        selected, not_selected = self._select_disciplines(
-            ordered_candidates,
-            offerings_by_code,
-            latest_history,
-            statistics_by_code,
-            plan,
-            weekly_limit,
-            high_risk_limit,
-            reference_semester,
-            questionnaire_index,
-            questionnaire_completed,
-            performance,
-            equivalent_codes,
-        )
+        # Confirma correquisitos na combinação efetiva; remove dependências em
+        # cascata e recalcula carga/horários após cada exclusão.
+        while True:
+            selected, not_selected = self._select_disciplines(
+                ordered_candidates,
+                offerings_by_code,
+                latest_history,
+                statistics_by_code,
+                plan,
+                weekly_limit,
+                high_risk_limit,
+                reference_semester,
+                questionnaire_index,
+                questionnaire_completed,
+                performance,
+                equivalent_codes,
+                blocked_requirements=blocked_requirements,
+            )
+            selected_codes = frozenset(
+                code for item in selected
+                for code in (item.disciplina_codigo, item.oferta_disciplina_codigo)
+            )
+            additional = {
+                item.disciplina_codigo: (block.codigo, block.motivo)
+                for item in selected
+                if requirements and (block := requirements.avaliar(item.disciplina_codigo, selected_codes)) is not None
+            }
+            if not additional:
+                break
+            blocked_requirements.update(additional)
 
         # Enriquecimento informativo posterior à seleção. Estes dados não entram
         # em pontuação, limites, ordenação nem em qualquer regra do motor.
@@ -483,9 +515,10 @@ class RecomendacaoService:
             alerts.append(
                 "O plano semanal está vazio; somente conflitos entre as ofertas foram verificados."
             )
-        alerts.append(
-            "Pré-requisitos formais ainda não estão cadastrados e não foram bloqueados automaticamente."
-        )
+        if requirements is not None:
+            alerts.extend(requirements.alertas)
+        else:
+            alerts.append("A fonte acadêmica atual não fornece pré-requisitos; eles não foram verificados automaticamente.")
         if any(component.tipo_componente == "BLOCO_DCG" for component in components):
             alerts.append(
                 "Blocos genéricos de DCG não são escolhidos automaticamente nesta primeira versão."
@@ -523,6 +556,7 @@ class RecomendacaoService:
                 "Ajustar a carga pelo desempenho recente e pelo questionário concluído.",
                 "Calcular a taxa de reprovação com tentativas de outros alunos.",
                 "Reconhecer ofertas e históricos com códigos equivalentes de disciplina.",
+                "Verificar os pré-requisitos e correquisitos oficiais da DTI quando cadastrados.",
             ),
             alertas=tuple(alerts),
         )
@@ -731,6 +765,10 @@ class RecomendacaoService:
         scale_range = questionnaire.escala_maxima - questionnaire.escala_minima
         for section in questionnaire.secoes:
             for question in section.perguntas:
+                # Contextualização não recebe peso nem aparece na análise.
+                # Não usar peso zero: o fallback abaixo atribui um peso padrão.
+                if pergunta_contextual(question.codigo):
+                    continue
                 weight = float(question.peso_recomendacao)
                 if weight <= 0:
                     weight = PESOS_INICIAIS_QUESTIONARIO.get(question.codigo, 1.0)
@@ -1003,6 +1041,7 @@ class RecomendacaoService:
         questionnaire_completed: bool,
         performance: ResumoDesempenho,
         equivalent_codes: dict[str, frozenset[str]],
+        blocked_requirements: dict[str, tuple[str, str]] | None = None,
     ) -> tuple[tuple[DisciplinaRecomendada, ...], tuple[DisciplinaNaoSelecionada, ...]]:
         selected: list[DisciplinaRecomendada] = []
         not_selected: list[DisciplinaNaoSelecionada] = []
@@ -1018,6 +1057,14 @@ class RecomendacaoService:
             if code is None:
                 continue
             name = component.disciplina_nome or component.nome_no_ppc
+            if blocked_requirements and code in blocked_requirements:
+                reason_code, reason = blocked_requirements[code]
+                not_selected.append(DisciplinaNaoSelecionada(
+                    disciplina_codigo=code, disciplina_nome=name,
+                    semestre_recomendado=component.semestre_recomendado,
+                    motivo_codigo=reason_code, motivo=reason,
+                ))
+                continue
             offerings = offerings_by_code.get(code, ())
             if not offerings:
                 not_selected.append(

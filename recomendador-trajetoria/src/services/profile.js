@@ -6,14 +6,15 @@ import {
   updateStoredProfile,
   updateStoredUser,
 } from './auth'
-import { invalidateAcademicCache } from './academic'
+import { invalidateAcademicCache, isInstitutionalSession } from './academic'
+import { requireLegacyProfileAction } from '../utils/profileCapabilities.mjs'
 import { cachedSessionRequest, clearSessionCache, setSessionCache } from './sessionCache'
 
 const PROFILE_TTL = 10 * 60 * 1000
 
 function profileCacheKey() {
   const auth = getStoredAuth()
-  return `${auth?.usuario?.id || auth?.perfil?.id || 'sem-usuario'}:profile:current`
+  return `${auth?.usuario?.id || auth?.perfil?.id || 'sem-usuario'}:profile:current:mascot-v1`
 }
 
 function syncProfile(profile) {
@@ -31,23 +32,27 @@ export function getCurrentProfile({ force = false } = {}) {
 }
 
 export async function saveSelectedCurriculum(ppcId) {
+  requireLegacyProfileAction(isInstitutionalSession(getStoredAuth()))
   const profile = await apiPut('/perfil/ppc', { ppc_id: Number(ppcId) }, getAccessToken())
   invalidateAcademicCache()
   return syncProfile(profile)
 }
 
 export async function updatePersonalData(data) {
+  requireLegacyProfileAction(isInstitutionalSession(getStoredAuth()))
   const profile = await apiPatch('/perfil/dados-pessoais', data, getAccessToken())
   return syncProfile(profile)
 }
 
 export async function requestEmailChange(email) {
+  requireLegacyProfileAction(isInstitutionalSession(getStoredAuth()))
   const result = await apiPut('/perfil/email', { email }, getAccessToken())
   if (!result.confirmacao_necessaria) updateStoredUser({ email: result.email_solicitado })
   return result
 }
 
 export function updatePassword(senha, confirmacaoSenha) {
+  requireLegacyProfileAction(isInstitutionalSession(getStoredAuth()))
   return apiPut(
     '/perfil/senha',
     { senha, confirmacao_senha: confirmacaoSenha },
@@ -56,11 +61,13 @@ export function updatePassword(senha, confirmacaoSenha) {
 }
 
 export async function uploadAvatar(file) {
+  requireLegacyProfileAction(isInstitutionalSession(getStoredAuth()))
   const profile = await apiUpload('/perfil/avatar', file, getAccessToken())
   return syncProfile(profile)
 }
 
 export async function deleteAvatar() {
+  requireLegacyProfileAction(isInstitutionalSession(getStoredAuth()))
   const profile = await apiDelete('/perfil/avatar', getAccessToken())
   return syncProfile(profile)
 }
@@ -72,7 +79,15 @@ export async function resetFirstAccessProgress() {
 }
 
 export async function deleteAccount() {
+  requireLegacyProfileAction(isInstitutionalSession(getStoredAuth()))
   const result = await apiDelete('/perfil/conta?confirmacao=EXCLUIR', getAccessToken())
   clearAuthSession()
   return result
+}
+
+
+
+export async function saveMascotAvatar(avatarId) {
+  const profile = await apiPut('/perfil/avatar-mascote', { avatar_mascote: avatarId }, getAccessToken())
+  return syncProfile(profile)
 }

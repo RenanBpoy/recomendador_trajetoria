@@ -131,7 +131,7 @@ class PerfilService:
     async def with_avatar_url(
         self, *, profile: UserProfile, access_token: str
     ) -> UserProfile:
-        if not profile.avatar_path:
+        if not profile.avatar_path or profile.avatar_mascote is not None:
             return profile
         signed_url = await self._avatars.create_signed_url(
             path=profile.avatar_path,
@@ -217,7 +217,7 @@ class PerfilService:
             await self._avatars.delete(path=new_path, access_token=access_token)
             raise ResourceNotFoundError("Perfil do usuário", profile.id)
 
-        if profile.avatar_path and profile.avatar_path != new_path:
+        if profile.avatar_path and profile.avatar_mascote is None and profile.avatar_path != new_path:
             try:
                 await self._avatars.delete(
                     path=profile.avatar_path,
@@ -230,7 +230,7 @@ class PerfilService:
     async def delete_avatar(
         self, *, profile: UserProfile, access_token: str
     ) -> UserProfile:
-        if profile.avatar_path:
+        if profile.avatar_path and profile.avatar_mascote is None:
             await self._avatars.delete(
                 path=profile.avatar_path,
                 access_token=access_token,

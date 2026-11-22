@@ -4,13 +4,14 @@ from pydantic import BaseModel, ConfigDict
 
 class ProfessorOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    id: UUID
+    id: UUID | int
     nome: str
 
 
 class BuscaProfessoresOut(BaseModel):
     itens: list[ProfessorOut]
     tem_mais: bool
+    limite_busca: int | None = None
 
 
 class EstatisticasProfessorOut(BaseModel):

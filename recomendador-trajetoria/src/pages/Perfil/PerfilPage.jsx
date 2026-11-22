@@ -6,7 +6,10 @@ import BottomNav from '../../components/BottomNav/BottomNav'
 import FormField from '../../components/FormField/FormField'
 import MetricStrip from '../../components/MetricStrip/MetricStrip'
 import ProfileAvatar from '../../components/ProfileAvatar/ProfileAvatar'
+import MascotAvatarPicker from '../../components/MascotAvatarPicker/MascotAvatarPicker'
+import { getMascotAvatar } from '../../utils/mascotAvatars'
 import ProfileDialog from '../../components/ProfileDialog/ProfileDialog'
+import AppNotice from '../../components/AppNotice/AppNotice'
 import ProfileGuide from '../../components/ProfileGuide/ProfileGuide'
 import { useAcademicProgress } from '../../hooks/useAcademicProgress'
 import { useStoredAuth } from '../../hooks/useStoredAuth'
@@ -23,17 +26,13 @@ import {
   updatePersonalData,
   uploadAvatar,
 } from '../../services/profile'
+import { getProfileCapabilities, getProfileSettings } from '../../utils/profileCapabilities.mjs'
 import './Perfil.css'
 
 const showDevelopmentTools = import.meta.env.DEV
   && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
 
-const settings = [
-  { key: 'personal', title: 'Dados pessoais', subtitle: 'Nome, e-mail e nascimento', icon: CircleUserRound },
-  { key: 'academic', title: 'Dados acadêmicos', subtitle: 'Curso, matrícula e PPC', icon: GraduationCap },
-  { key: 'privacy', title: 'Privacidade', subtitle: 'Senha de acesso', icon: LockKeyhole },
-  { key: 'help', title: 'Ajuda e suporte', subtitle: 'Dúvidas sobre o aplicativo', icon: CircleHelp },
-]
+const settingIcons = { personal: CircleUserRound, academic: GraduationCap, privacy: LockKeyhole, help: CircleHelp }
 
 function courseName(code) {
   if (code === '314') return 'Sistemas de Informação'
@@ -53,6 +52,7 @@ function PerfilPage() {
   const navigate = useNavigate()
   const auth = useStoredAuth()
   const institutional = isInstitutionalSession(auth)
+  const capabilities = getProfileCapabilities(institutional)
   const { profile: progressProfile, curriculum, summary, loading } = useAcademicProgress()
   const profile = auth?.perfil || progressProfile
   const [curricula, setCurricula] = useState([])
@@ -101,6 +101,7 @@ function PerfilPage() {
   }, [institutional, profile?.curso_codigo, profile?.ppc_id])
 
   function openPanel(panel) {
+    if (panel === 'privacy' && !capabilities.canManagePasswordAndEmail) return
     setPanelFeedback('')
     setPanelError('')
     setActivePanel(panel)
@@ -122,7 +123,7 @@ function PerfilPage() {
   }
 
   async function handleSavePpc() {
-    if (!selectedPpcId) return
+    if (!capabilities.canChooseCurriculum || !selectedPpcId) return
     setSavingPpc(true)
     setPpcError('')
     setPpcFeedback('')
@@ -138,6 +139,7 @@ function PerfilPage() {
 
   async function handlePersonalSubmit(event) {
     event.preventDefault()
+    if (!capabilities.canEditIdentity) return
     setBusyAction('personal')
     setPanelError('')
     setPanelFeedback('')
@@ -153,6 +155,7 @@ function PerfilPage() {
 
   async function handleEmailSubmit(event) {
     event.preventDefault()
+    if (!capabilities.canManagePasswordAndEmail) return
     setBusyAction('email')
     setPanelError('')
     setPanelFeedback('')
@@ -170,6 +173,7 @@ function PerfilPage() {
 
   async function handlePasswordSubmit(event) {
     event.preventDefault()
+    if (!capabilities.canManagePasswordAndEmail) return
     setBusyAction('password')
     setPanelError('')
     setPanelFeedback('')
@@ -185,6 +189,7 @@ function PerfilPage() {
   }
 
   async function handleAvatarSelect(file) {
+    if (!capabilities.canUploadAvatar) return
     setAvatarError('')
     setAvatarFeedback('')
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
@@ -213,7 +218,7 @@ function PerfilPage() {
 
   async function handleDeleteAccount(event) {
     event.preventDefault()
-    if (busyAction || deleteConfirmation !== 'EXCLUIR') return
+    if (!capabilities.canDeleteAccount || busyAction || deleteConfirmation !== 'EXCLUIR') return
     setBusyAction('delete-account')
     setPanelError('')
     try {
@@ -262,12 +267,12 @@ function PerfilPage() {
       <AppHeader title="Perfil" />
       <div className="profile-page__content">
         <section className="profile-identity">
-          <ProfileAvatar name={profile?.nome} url={profile?.avatar_url} busy={avatarBusy} onSelect={handleAvatarSelect} />
+          <ProfileAvatar name={profile?.nome} url={getMascotAvatar(profile?.avatar_mascote)?.src || profile?.avatar_url} mascot={Boolean(profile?.avatar_mascote)} busy={avatarBusy} onChoose={() => { setAvatarFeedback(''); setAvatarError(''); setActivePanel('avatar') }} readOnly={!capabilities.canUploadAvatar} onSelect={handleAvatarSelect} />
           <div>
             <h2>{firstName(profile?.nome)}</h2>
-            <p>{courseName(profile?.curso_codigo)}</p>
+            <p>{curriculum?.curso_nome || courseName(profile?.curso_codigo)}</p>
             <span>{profile?.matricula || '—'}</span>
-            <button type="button" onClick={() => openPanel('personal')}>Editar perfil</button>
+            <button type="button" onClick={() => openPanel('personal')}>{institutional ? 'Ver identificação' : 'Editar perfil'}</button>
           </div>
         </section>
         {avatarFeedback && <p className="profile-page__notice is-success" role="status">{avatarFeedback}</p>}
@@ -288,24 +293,40 @@ function PerfilPage() {
         />
 
         <section className="account-settings">
-          <h2>Conta</h2>
+          <h2>{institutional ? 'Seu perfil' : 'Conta'}</h2>
           <div>
-            {settings.map(({ key, title, subtitle, icon: Icon }) => (
+            {getProfileSettings(institutional).map(({ key, title, subtitle }) => {
+              const Icon = settingIcons[key]
+              return (
               <button key={key} data-profile-guide={key} type="button" onClick={() => openPanel(key)}>
                 <span className="account-settings__icon"><Icon size={15} /></span>
                 <span className="account-settings__copy"><strong>{title}</strong><small>{subtitle}</small></span>
                 <b>›</b>
               </button>
-            ))}
+            )})}
           </div>
         </section>
 
         <button className="danger-button profile-page__logout" type="button" onClick={handleLogout}>Sair da conta</button>
       </div>
       <BottomNav active="perfil" />
-      <ProfileGuide userId={auth?.usuario?.id || profile?.id} />
+      <ProfileGuide userId={auth?.usuario?.id || profile?.id} institutional={institutional} />
 
-      {activePanel === 'personal' && (
+      {activePanel === 'avatar' && (
+        <MascotAvatarPicker selected={profile?.avatar_mascote || null}
+          onClose={() => setActivePanel(null)}
+          onSaved={() => { setActivePanel(null); setAvatarFeedback('Seu avatar do Salomão foi salvo.') }} />
+      )}
+
+      {activePanel === 'personal' && (institutional ? (
+        <ProfileDialog title="Identificação" subtitle="Informações fornecidas pela UFSM." onClose={() => setActivePanel(null)}>
+          <dl className="profile-dialog__facts">
+            <div><dt>Nome completo</dt><dd>{profile?.nome || 'Não informado pela UFSM'}</dd></div>
+            <div><dt>Forma de acesso</dt><dd>Autenticação institucional UFSM</dd></div>
+          </dl>
+          <AppNotice>Seu nome e seus dados de acesso são gerenciados pela UFSM. Não é possível alterá-los pelo aplicativo.</AppNotice>
+        </ProfileDialog>
+      ) : (
         <ProfileDialog title="Dados pessoais" subtitle="Atualize as informações usadas na sua conta." onClose={() => setActivePanel(null)}>
           <section className="profile-dialog__section">
             <h3>Identificação</h3>
@@ -326,7 +347,7 @@ function PerfilPage() {
           {panelFeedback && <p className="profile-dialog__feedback is-success" role="status">{panelFeedback}</p>}
           {panelError && <p className="profile-dialog__feedback is-error" role="alert">{panelError}</p>}
         </ProfileDialog>
-      )}
+      ))}
 
       {activePanel === 'academic' && (
         <ProfileDialog title="Dados acadêmicos" subtitle="Esses dados conectam sua conta à trajetória do curso." onClose={() => setActivePanel(null)}>
@@ -337,7 +358,7 @@ function PerfilPage() {
               ? (curriculum?.ano_versao || 'Não disponível')
               : selectedCurriculum ? `${selectedCurriculum.ano_versao} — ${selectedCurriculum.nome}` : 'Ainda não selecionado'}</dd></div>
           </dl>
-          {institutional ? <p>O currículo é informado pela UFSM a partir do seu vínculo acadêmico.</p> : <section className="profile-ppc profile-ppc--dialog" aria-labelledby="profile-ppc-title">
+          {institutional ? <AppNotice>O currículo é informado pela UFSM a partir do seu vínculo acadêmico.</AppNotice> : <section className="profile-ppc profile-ppc--dialog" aria-labelledby="profile-ppc-title">
             <div><strong id="profile-ppc-title">Alterar currículo</strong></div>
             <div className="semester-tabs profile-ppc__tabs" role="group" aria-label="Selecionar PPC">
               {curricula.map((item) => (
@@ -367,7 +388,7 @@ function PerfilPage() {
         </ProfileDialog>
       )}
 
-      {activePanel === 'privacy' && (
+      {activePanel === 'privacy' && capabilities.canManagePasswordAndEmail && (
         <ProfileDialog title="Privacidade" subtitle="Gerencie a senha de acesso à sua conta." onClose={() => setActivePanel(null)}>
           <section className="profile-dialog__section">
             <h3>Alterar senha</h3>
@@ -384,19 +405,21 @@ function PerfilPage() {
 
       {activePanel === 'help' && (
         <ProfileDialog title="Ajuda e suporte" subtitle="Atalhos para as principais ações do recomendador." onClose={() => setActivePanel(null)}>
-          <section className="profile-dialog__section profile-help"><h3>Minha grade não reconheceu uma disciplina</h3><p>Abra a grade, envie o histórico escolar e selecione manualmente uma equivalência na disciplina pendente.</p></section>
+          <section className="profile-dialog__section profile-help"><h3>Minha grade não reconheceu uma disciplina</h3><p>{institutional
+            ? 'Confira se a aprovação ou o aproveitamento consta no histórico e no PPC do seu vínculo no Portal do Aluno. Esses dados são recebidos da UFSM, sem envio de PDF pelo aplicativo.'
+            : 'Abra a grade, envie o histórico escolar e selecione manualmente uma equivalência na disciplina pendente.'}</p></section>
           <section className="profile-dialog__section profile-help"><h3>O progresso parece incorreto</h3><p>{institutional
             ? 'Confira o PPC e o histórico no Portal do Aluno. Para atualizar os dados no app, saia e entre novamente pela UFSM.'
             : 'Confira se o PPC selecionado corresponde ao currículo em que você ingressou e se o histórico mais recente foi carregado.'}</p></section>
           <section className="profile-dialog__section profile-help">
-            <h3>Guia e conta</h3>
-            <p>Reveja a apresentação do Salomão ou gerencie sua conta.</p>
-            <div className="profile-help__actions">
+            <h3>{institutional ? 'Guia do aplicativo' : 'Guia e conta'}</h3>
+            <p>{institutional ? 'Reveja a apresentação do Salomão para conhecer os recursos do aplicativo.' : 'Reveja a apresentação do Salomão ou gerencie sua conta.'}</p>
+            <div className={`profile-help__actions${capabilities.canDeleteAccount ? '' : ' is-single'}`}>
               <button className="profile-dialog__submit is-secondary" type="button" disabled={Boolean(busyAction)} onClick={handleRestartFirstAccessGuide}>
                 <RotateCcw size={18} aria-hidden="true" />
                 <span>Rever guia inicial</span>
               </button>
-              <button
+              {capabilities.canDeleteAccount && <button
                 className="profile-dialog__submit is-danger"
                 type="button"
                 disabled={Boolean(busyAction)}
@@ -405,7 +428,7 @@ function PerfilPage() {
               >
                 <Trash2 size={18} aria-hidden="true" />
                 <span>Excluir minha conta</span>
-              </button>
+              </button>}
             </div>
             {showDevelopmentTools && (!showResetConfirmation ? (
               <button
@@ -419,7 +442,9 @@ function PerfilPage() {
             ) : (
               <div className="profile-help__confirmation" role="alert">
                 <strong>Limpar seus dados de preparação?</strong>
-                <p>Serão removidos o histórico enviado, as respostas do questionário e todas as atividades do quadro de horários. Sua conta e seu PPC serão mantidos.</p>
+                <p>{institutional
+                  ? 'Serão removidas apenas as respostas do questionário e as atividades do plano local. O histórico, o vínculo e o PPC fornecidos pela UFSM serão preservados.'
+                  : 'Serão removidos o histórico enviado, as respostas do questionário e todas as atividades do quadro de horários. Sua conta e seu PPC serão mantidos.'}</p>
                 <div className="profile-dialog__actions">
                   <button
                     className="profile-dialog__submit is-secondary"
@@ -440,7 +465,7 @@ function PerfilPage() {
                 </div>
               </div>
             ))}
-            {showDeleteConfirmation && (
+            {capabilities.canDeleteAccount && showDeleteConfirmation && (
               <form className="profile-help__confirmation profile-dialog__form" onSubmit={handleDeleteAccount}>
                 <strong>Excluir sua conta definitivamente?</strong>
                 <p>Seu perfil, fotos, histórico enviado, equivalências manuais, questionário e plano serão apagados. Não é possível desfazer.</p>
