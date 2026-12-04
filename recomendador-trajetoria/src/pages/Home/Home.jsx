@@ -1,32 +1,28 @@
-import { CalendarDays, CircleUserRound, Grid3X3 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { studentFirstName } from '../../utils/studentName.mjs'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import AppHeader from '../../components/AppHeader/AppHeader'
 import BottomNav from '../../components/BottomNav/BottomNav'
-import CourseProgressCard from '../../components/CourseProgressCard/CourseProgressCard'
-import FirstRecommendationSteps from '../../components/FirstRecommendationSteps/FirstRecommendationSteps'
-import MetricStrip from '../../components/MetricStrip/MetricStrip'
-import QuickActionCard from '../../components/QuickActionCard/QuickActionCard'
 import { useAcademicProgress } from '../../hooks/useAcademicProgress'
 import { getActiveHistoryImport, isInstitutionalSession } from '../../services/academic'
 import { useStoredAuth } from '../../hooks/useStoredAuth'
 import { getWeeklyPlan } from '../../services/plan'
 import { getCurrentQuestionnaire } from '../../services/questionnaire'
+import { homePreparationState } from '../../utils/homePreparation.mjs'
+import HomeTemple from './HomeTemple'
+import { getCurrentRecommendation } from '../../services/recommendation'
+import { useFirstAccessGuideAction } from '../../components/FirstAccessGuide/FirstAccessGuideContext'
 import './Home.css'
-
-function firstName(name) {
-  return String(name || 'Estudante').trim().split(/\s+/)[0]
-}
-
-function currentAcademicPeriod() {
-  const today = new Date()
-  return `${today.getFullYear()}/${today.getMonth() < 6 ? 1 : 2}`
-}
 
 function Home() {
   const navigate = useNavigate()
-  const { profile, curriculum, summary, loading, error } = useAcademicProgress()
-  const institutional = isInstitutionalSession(useStoredAuth())
+  const completeGuideAction = useFirstAccessGuideAction()
+  const recommendationScope = useRef(null)
+  const [recommendationLoading, setRecommendationLoading] = useState(false)
+  const [recommendationError, setRecommendationError] = useState('')
+  const auth = useStoredAuth()
+  const { profile: progressProfile, curriculum, loading, error } = useAcademicProgress()
+  const profile = auth?.perfil || progressProfile
+  const institutional = isInstitutionalSession(auth)
   const [historyLoaded, setHistoryLoaded] = useState(false)
   const [checkingHistory, setCheckingHistory] = useState(() => Boolean(profile?.id))
   const [questionnaireCompleted, setQuestionnaireCompleted] = useState(false)
@@ -88,59 +84,56 @@ function Home() {
     return () => { active = false }
   }, [profile?.id])
 
-  const studentName = firstName(profile?.nome)
-  const metrics = [
-    { value: String(summary.approved).padStart(2, '0'), label: 'Concluídas', tone: 'green' },
-    { value: String(summary.pending).padStart(2, '0'), label: 'Pendentes', tone: 'cyan' },
-    { value: String(summary.failed).padStart(2, '0'), label: 'Reprovadas', tone: 'pink' },
-  ]
+  useEffect(() => {
+    const scope = { active: true, busy: false }
+    recommendationScope.current = scope
+    return () => { scope.active = false }
+  }, [profile?.id])
+
+  async function startRecommendation() {
+    const scope = recommendationScope.current
+    if (!preparation.enabled || !scope?.active || scope.busy) return
+    scope.busy = true
+    let navigated = false
+    setRecommendationError('')
+    setRecommendationLoading(true)
+    try {
+      // Await the complete server response on the temple, without a global overlay.
+      const preparedRecommendation = await getCurrentRecommendation({ showLoading: false })
+      if (!scope.active) return
+      completeGuideAction('start-recommendation')
+      navigate('/recomendacao', { state: { preparedRecommendation } })
+      navigated = true
+    } catch (requestError) {
+      if (scope.active) setRecommendationError(requestError.message || 'Não foi possível gerar a recomendação.')
+    } finally {
+      scope.busy = false
+      // On success the orb stays active until Home unmounts for the ready result.
+      if (scope.active && !navigated) setRecommendationLoading(false)
+    }
+  }
+
+  const studentName = studentFirstName(profile?.nome)
+  const preparation = homePreparationState({
+    historyLoaded: institutional ? Boolean(curriculum) : historyLoaded,
+    checkingHistory: institutional ? loading : checkingHistory,
+    questionnaireCompleted,
+    checkingQuestionnaire,
+    weeklyPlanCompleted,
+    checkingWeeklyPlan,
+  })
 
   return (
     <main className="mobile-page home-page">
-      <AppHeader title={`Olá, ${studentName}`} icon={CircleUserRound} to="/perfil" ariaLabel="Abrir perfil" />
-      <div className="home-page__content">
-        <CourseProgressCard
-          percentage={summary.percentage}
-          curriculumYear={curriculum?.ano_versao}
-          remainingHours={summary.remainingHours}
-          loading={loading}
-        />
-
-        <MetricStrip items={metrics} variant="compact" ariaLabel="Resumo das disciplinas" />
-
-        {error && <p className="home-page__error" role="status">{error}</p>}
-
-        <section className="home-actions" aria-labelledby="home-actions-title">
-          <h2 id="home-actions-title">O que você quer fazer?</h2>
-          <div className="home-actions__grid">
-            <QuickActionCard
-              to="/semana"
-              icon={CalendarDays}
-              title="Ver meu cronograma"
-              description={`Para ${currentAcademicPeriod()}`}
-            />
-            <QuickActionCard
-              to="/grade"
-              icon={Grid3X3}
-              tone="violet"
-              title="Montar grade"
-              description="Organize disciplinas"
-            />
-          </div>
-        </section>
-
-        <FirstRecommendationSteps
-          historyLoaded={institutional ? Boolean(curriculum) : historyLoaded}
-          checkingHistory={institutional ? loading : checkingHistory}
-          institutional={institutional}
-          questionnaireCompleted={questionnaireCompleted}
-          checkingQuestionnaire={checkingQuestionnaire}
-          weeklyPlanCompleted={weeklyPlanCompleted}
-          checkingWeeklyPlan={checkingWeeklyPlan}
-          onStartRecommendation={() => navigate('/recomendacao')}
-        />
-
-      </div>
+      <HomeTemple
+        studentName={studentName}
+        institutional={institutional}
+        preparation={preparation}
+        error={recommendationError || error}
+        recommendationLoading={recommendationLoading}
+        recommendationError={Boolean(recommendationError)}
+        onStartRecommendation={startRecommendation}
+      />
       <BottomNav active="início" />
     </main>
   )

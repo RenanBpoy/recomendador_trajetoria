@@ -47,11 +47,11 @@ export function invalidateRecommendationCache() {
   invalidateSessionCache(`${user}:recommendation:`)
 }
 
-export function getCurrentRecommendation({ ano, semestre, force = false } = {}) {
+export function getCurrentRecommendation({ ano, semestre, force = false, showLoading = true } = {}) {
   const query = ano && semestre ? `?ano=${ano}&semestre=${semestre}` : ''
   return cachedSessionRequest(
     cacheKey(ano, semestre),
-    () => apiGet(`/recomendacoes/atual${query}`, getAccessToken()),
+    () => apiGet(`/recomendacoes/atual${query}`, getAccessToken(), { showLoading }),
     { ttlMs: RECOMMENDATION_TTL, force },
   ).then((recommendation) => {
     markRecommendationAsGenerated()

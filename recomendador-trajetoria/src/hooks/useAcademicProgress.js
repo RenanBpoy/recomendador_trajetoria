@@ -22,7 +22,7 @@ const emptySummary = {
 // mas não são acompanhadas pela grade exibida no aplicativo.
 const COMPLEMENTARY_ACTIVITIES_HOURS = 300
 
-function summarizeProgress(progress, curriculum) {
+export function summarizeProgress(progress, curriculum) {
   const approved = progress.filter((item) => item.estado_academico.key === 'approved')
   const failed = progress.filter((item) => item.estado_academico.key === 'failed')
   const pending = progress.length - approved.length - failed.length

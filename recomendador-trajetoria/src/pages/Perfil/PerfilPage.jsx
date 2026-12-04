@@ -1,3 +1,4 @@
+import { formatStudentName, studentFirstName } from '../../utils/studentName.mjs'
 import { CircleHelp, CircleUserRound, GraduationCap, LockKeyhole, RotateCcw, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -40,10 +41,6 @@ function courseName(code) {
   return `Curso ${code || 'não identificado'}`
 }
 
-function firstName(name) {
-  return String(name || 'Estudante').trim().split(/\s+/)[0]
-}
-
 function todayIsoDate() {
   return new Date().toISOString().slice(0, 10)
 }
@@ -53,7 +50,7 @@ function PerfilPage() {
   const auth = useStoredAuth()
   const institutional = isInstitutionalSession(auth)
   const capabilities = getProfileCapabilities(institutional)
-  const { profile: progressProfile, curriculum, summary, loading } = useAcademicProgress()
+  const { profile: progressProfile, curriculum, summary } = useAcademicProgress()
   const profile = auth?.perfil || progressProfile
   const [curricula, setCurricula] = useState([])
   const [selectedPpcId, setSelectedPpcId] = useState(() => String(auth?.perfil?.ppc_id || ''))
@@ -129,7 +126,7 @@ function PerfilPage() {
     setPpcFeedback('')
     try {
       await saveSelectedCurriculum(selectedPpcId)
-      setPpcFeedback('PPC salvo. A grade e os progressos já usam essa versão.')
+      setPpcFeedback('PPC salvo. A matriz e os progressos já usam essa versão.')
     } catch (requestError) {
       setPpcError(requestError.message || 'Não foi possível salvar o PPC.')
     } finally {
@@ -267,21 +264,20 @@ function PerfilPage() {
       <AppHeader title="Perfil" />
       <div className="profile-page__content">
         <section className="profile-identity">
-          <ProfileAvatar name={profile?.nome} url={getMascotAvatar(profile?.avatar_mascote)?.src || profile?.avatar_url} mascot={Boolean(profile?.avatar_mascote)} busy={avatarBusy} onChoose={() => { setAvatarFeedback(''); setAvatarError(''); setActivePanel('avatar') }} readOnly={!capabilities.canUploadAvatar} onSelect={handleAvatarSelect} />
-          <div>
-            <h2>{firstName(profile?.nome)}</h2>
+          <div className="profile-orbit" style={{ '--profile-progress': `${summary.percentage}%` }}>
+            <div className="profile-orbit__center">
+          <ProfileAvatar name={formatStudentName(profile?.nome)} url={getMascotAvatar(profile?.avatar_mascote)?.src || profile?.avatar_url} mascot={Boolean(profile?.avatar_mascote)} busy={avatarBusy} onChoose={() => { setAvatarFeedback(''); setAvatarError(''); setActivePanel('avatar') }} readOnly={!capabilities.canUploadAvatar} onSelect={handleAvatarSelect} />
+            </div>
+          </div>
+          <div className="profile-identity__details">
+            <h2>{studentFirstName(profile?.nome)}</h2>
             <p>{curriculum?.curso_nome || courseName(profile?.curso_codigo)}</p>
             <span>{profile?.matricula || '—'}</span>
-            <button type="button" onClick={() => openPanel('personal')}>{institutional ? 'Ver identificação' : 'Editar perfil'}</button>
+            {!institutional && <button type="button" onClick={() => openPanel('personal')}>Editar perfil</button>}
           </div>
         </section>
         {avatarFeedback && <p className="profile-page__notice is-success" role="status">{avatarFeedback}</p>}
         {avatarError && <p className="profile-page__notice is-error" role="alert">{avatarError}</p>}
-
-        <section className="course-progress">
-          <div><span>Progresso no curso</span><strong>{loading ? '...' : `${summary.percentage}% concluído`}</strong></div>
-          <div className="progress-track"><span style={{ width: `${summary.percentage}%` }} /></div>
-        </section>
 
         <MetricStrip
           title="Resumo acadêmico"
@@ -321,7 +317,7 @@ function PerfilPage() {
       {activePanel === 'personal' && (institutional ? (
         <ProfileDialog title="Identificação" subtitle="Informações fornecidas pela UFSM." onClose={() => setActivePanel(null)}>
           <dl className="profile-dialog__facts">
-            <div><dt>Nome completo</dt><dd>{profile?.nome || 'Não informado pela UFSM'}</dd></div>
+            <div><dt>Nome completo</dt><dd>{formatStudentName(profile?.nome) || 'Não informado pela UFSM'}</dd></div>
             <div><dt>Forma de acesso</dt><dd>Autenticação institucional UFSM</dd></div>
           </dl>
           <AppNotice>Seu nome e seus dados de acesso são gerenciados pela UFSM. Não é possível alterá-los pelo aplicativo.</AppNotice>
@@ -405,9 +401,9 @@ function PerfilPage() {
 
       {activePanel === 'help' && (
         <ProfileDialog title="Ajuda e suporte" subtitle="Atalhos para as principais ações do recomendador." onClose={() => setActivePanel(null)}>
-          <section className="profile-dialog__section profile-help"><h3>Minha grade não reconheceu uma disciplina</h3><p>{institutional
+          <section className="profile-dialog__section profile-help"><h3>Minha matriz não reconheceu uma disciplina</h3><p>{institutional
             ? 'Confira se a aprovação ou o aproveitamento consta no histórico e no PPC do seu vínculo no Portal do Aluno. Esses dados são recebidos da UFSM, sem envio de PDF pelo aplicativo.'
-            : 'Abra a grade, envie o histórico escolar e selecione manualmente uma equivalência na disciplina pendente.'}</p></section>
+            : 'Abra a matriz, envie o histórico escolar e selecione manualmente uma equivalência na disciplina pendente.'}</p></section>
           <section className="profile-dialog__section profile-help"><h3>O progresso parece incorreto</h3><p>{institutional
             ? 'Confira o PPC e o histórico no Portal do Aluno. Para atualizar os dados no app, saia e entre novamente pela UFSM.'
             : 'Confira se o PPC selecionado corresponde ao currículo em que você ingressou e se o histórico mais recente foi carregado.'}</p></section>

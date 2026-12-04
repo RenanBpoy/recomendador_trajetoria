@@ -57,3 +57,31 @@
 @media (max-width: 350px) {
   .also-analyzed-page__content { padding-inline: 18px; }
 }
+/* Version 6: Salomão explains, with individually bounded reason cards. */
+.also-analyzed-page .also-analyzed-page__content { padding: 8px 20px calc(var(--nav-space) + 20px); gap: 22px; }
+.also-analyzed-page .also-analyzed-intro {
+  padding: 0; border: 0; border-radius: 0; background: none;
+  display: flex; align-items: center; gap: 9px;
+}
+.also-analyzed-intro > div { flex: 1; min-width: 0; }
+.also-analyzed-page .also-analyzed-eyebrow { color: var(--cyan); font-size: 8px; line-height: 1.5; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; }
+.also-analyzed-page .also-analyzed-intro h2 { margin: 12px 0; font-size: 25px; line-height: 1.12; letter-spacing: -.04em; }
+.also-analyzed-page .also-analyzed-intro p { margin: 0; font-size: 11px; line-height: 1.7; }
+.also-analyzed-intro img { width: 106px; height: 144px; object-fit: contain; flex-shrink: 0; }
+.also-analyzed-page .also-analyzed-list { gap: 18px; }
+.also-analyzed-toolbar { display: grid; gap: 10px; }
+.also-analyzed-search { display: flex; align-items: center; gap: 8px; padding: 10px 13px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-soft); color: var(--muted); }
+.also-analyzed-search input { min-width: 0; width: 100%; color: var(--text); background: none; border: 0; font: inherit; font-size: 11px; }
+.also-analyzed-search input::placeholder { color: var(--muted); }
+.also-analyzed-filters { display: flex; overflow-x: auto; gap: 6px; padding: 3px 1px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.also-analyzed-filters button { padding: 7px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); background: none; font: inherit; font-size: 9px; white-space: nowrap; cursor: pointer; }
+.also-analyzed-filters button[aria-pressed="true"] { background: var(--cyan); border-color: var(--cyan); color: var(--bg); font-weight: 800; }
+.also-analyzed-page .also-analyzed-card { display: block; padding: 18px 15px; border: 1px solid var(--border); border-left: 3px solid var(--reason-color); border-radius: 4px 18px 18px 4px; background: var(--surface); }
+.also-analyzed-page .also-analyzed-card__content > span { font-size: 8px; line-height: 1.5; }
+.also-analyzed-page .also-analyzed-card__content h3 { margin: 5px 0 0; font-size: 14px; line-height: 1.35; letter-spacing: -.02em; }
+.also-analyzed-page .also-analyzed-card__content > strong { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 10px; line-height: 1.5; }
+.also-analyzed-page .also-analyzed-card__content p { margin-top: 7px; font-size: 11px; line-height: 1.65; overflow-wrap: anywhere; }
+.also-analyzed-note { margin: 0; font-size: 10px; line-height: 1.65; color: var(--muted); }
+.also-analyzed-back { width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--cyan); font-size: 11px; font-weight: 750; }
+.also-analyzed-back:hover { background: var(--surface); }
+@media (max-width: 350px) { .also-analyzed-page .also-analyzed-page__content { padding-inline: 16px; } }

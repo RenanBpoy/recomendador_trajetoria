@@ -119,7 +119,7 @@ function Login() {
             <p className="login-page__campus-label">Trajetória Acadêmica</p>
             <h1 id="login-title">Planeje seu próximo semestre</h1>
             <p className="login-page__campus-description">
-              Consulte sua grade, organize seus horários e descubra quais disciplinas combinam com sua rotina.
+              Consulte sua matriz, organize seus horários e descubra quais disciplinas combinam com sua rotina.
             </p>
           </>
         )}

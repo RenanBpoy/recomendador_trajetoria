@@ -21,3 +21,82 @@
   .week-page__content { padding-inline: 18px; }
   .schedule-filters button { padding-inline: 10px; }
 }
+
+/* Proposal 5: an open weekly notebook; changes limited to the plan page. */
+.week-page .week-page__content { padding: 8px 20px var(--nav-space); gap: 22px; }
+.week-page .week-page__schedule-builder { gap: 20px; }
+.week-page .schedule-filters {
+  gap: 0; padding: 4px; border: 1px solid var(--border);
+  border-radius: 999px; background: var(--bg-soft);
+}
+.week-page .schedule-filters button {
+  flex: 1; min-width: 0; min-height: 36px; padding: 7px 4px;
+  border: 0; border-radius: 999px; background: transparent; font-size: 10px;
+}
+.week-page .schedule-filter--purple.is-active { background: #a9a2f5; }
+.week-page .schedule-filter--pink.is-active { background: #f3a0ad; }
+.week-page .schedule-filter--mint.is-active { background: #8ce0c5; }
+.week-page .schedule-grid {
+  --schedule-time-column: 34px;
+  --schedule-row-height: 44px;
+  --schedule-divider: color-mix(in srgb, var(--muted) 26%, transparent);
+  padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.week-page .weekly-calendar__grid::before { content: none; }
+.week-page .weekly-calendar__slot {
+  border-top: 1px dashed var(--schedule-divider);
+  border-left: 1px dashed var(--schedule-divider);
+}
+.week-page .weekly-calendar__slot:nth-of-type(5n) { border-right: 1px dashed var(--schedule-divider); }
+.week-page .weekly-calendar__day { font-size: 10px; color: var(--muted); }
+.week-page .weekly-calendar__hour { color: var(--muted); font-size: 8px; }
+.week-page .weekly-calendar__event { box-shadow: none; border: 0; border-radius: 9px; }
+.week-page .weekly-calendar__banquet { font-size: 8px; gap: 4px; }
+.week-page .weekly-calendar__banquet small { font-size: 7px; margin-left: 0; }
+.week-page .carga-planejada {
+  min-height: auto; padding: 28px 0 0;
+  margin-top: 12px;
+  border: 0; border-top: 1px solid var(--border); border-radius: 0;
+  background: transparent; box-shadow: none;
+}
+.week-page .carga-planejada__barra { height: 5px; padding: 0; margin: 18px 0 16px; background: var(--surface-strong); }
+.week-page .carga-planejada__rodape { display: block; }
+.week-page .carga-planejada__legendas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.week-page .carga-planejada__legendas span { font-size: 9px; line-height: 1.6; flex-wrap: wrap; gap: 4px; }
+.week-page .carga-planejada__indicador { width: 6px; height: 6px; box-shadow: none; }
+.week-page .carga-planejada__mensagem { display: none; }
+.week-page .week-page__save { border-radius: 999px; }
+@media (max-width: 350px) {
+  .week-page .week-page__content { padding-inline: 16px; }
+  .week-page .schedule-grid { --schedule-time-column: 30px; --schedule-row-height: 42px; }
+  .week-page .weekly-calendar__banquet { gap: 2px; font-size: 7px; }
+}
+/* Tinted glass markers: translucent fill, readable labels, subtle reflections. */
+.week-page .weekly-calendar__event--mint { --event-glass: #8ce0c5; }
+.week-page .weekly-calendar__event--purple { --event-glass: #a9a2f5; }
+.week-page .weekly-calendar__event--pink { --event-glass: #f3a0ad; }
+.week-page .weekly-calendar__event--blue { --event-glass: #88b8ee; }
+.week-page .weekly-calendar__event {
+  --event-glass: #88b8ee;
+  color: var(--text);
+  background: linear-gradient(145deg, #ffffff12, transparent 65%), color-mix(in srgb, var(--event-glass) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--event-glass) 56%, transparent);
+  -webkit-backdrop-filter: blur(5px) saturate(1.2);
+  backdrop-filter: blur(5px) saturate(1.2);
+  box-shadow: inset 0 1px 0 #ffffff30, inset 0 -1px 0 #ffffff08, 0 3px 8px #00101c26;
+  text-shadow: 0 1px 2px #031727a0;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+.week-page .weekly-calendar__event--mint { --event-glass: #8ce0c5; }
+.week-page .weekly-calendar__event--purple { --event-glass: #a9a2f5; }
+.week-page .weekly-calendar__event--pink { --event-glass: #f3a0ad; }
+.week-page .weekly-calendar__event--blue { --event-glass: #88b8ee; }
+.week-page .weekly-calendar__event:hover,
+.week-page .weekly-calendar__event:focus-visible {
+  background-color: color-mix(in srgb, var(--event-glass) 12%, transparent);
+  border-color: var(--event-glass);
+  box-shadow: inset 0 1px 0 #ffffff45, 0 0 10px color-mix(in srgb, var(--event-glass) 16%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .week-page .weekly-calendar__event { transition: none; }
+}

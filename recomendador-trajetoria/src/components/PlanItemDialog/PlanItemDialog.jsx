@@ -122,7 +122,7 @@ function PlanItemDialog({
       }]
     const saved = onSave(entries, editing ? item._key : null)
     if (saved === false) {
-      setSubmitError('Já existe outra atividade nesse período. Ajuste o horário ou selecione outro dia na grade.')
+      setSubmitError('Já existe outra atividade nesse período. Ajuste o horário ou selecione outro dia na matriz.')
       return
     }
     completeGuideAction('add-plan-item')

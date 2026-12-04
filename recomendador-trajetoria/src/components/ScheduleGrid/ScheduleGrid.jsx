@@ -25,14 +25,14 @@ function eventLabel(entry) {
   return entry.rotulo || eventName(entry).trim().charAt(0).toUpperCase()
 }
 
-function ScheduleGrid({ entries = [], onSelectSlot, onSelectEntry, readOnly = false, footerText, endHour = 20 }) {
+function ScheduleGrid({ entries = [], onSelectSlot, onSelectEntry, onActivateEntry, readOnly = false, footerText, endHour = 20 }) {
   const visibleHours = hours.filter((hour) => hour <= endHour + 0.5)
   const gridStart = hours[0]
   const gridEnd = visibleHours[visibleHours.length - 1] + 2
   const visibleEntries = entries.filter((entry) => hourValue(entry.hora_inicio) < gridEnd && hourValue(entry.hora_fim) > gridStart)
 
   return (
-    <section className={`schedule-grid${readOnly ? ' is-readonly' : ''}`} aria-label="Grade semanal">
+    <section className={`schedule-grid${readOnly ? ' is-readonly' : ''}`} aria-label="Cronograma semanal">
       <div className="weekly-calendar__grid" style={{ '--schedule-row-count': visibleHours.length }}>
         {days.map((day, index) => (
           <span key={day} className="weekly-calendar__day" style={{ gridColumn: index + 2, gridRow: 1 }}>
@@ -79,12 +79,12 @@ function ScheduleGrid({ entries = [], onSelectSlot, onSelectEntry, readOnly = fa
             <button
               key={entry._key}
               type="button"
-              className={`weekly-calendar__event weekly-calendar__event--${color}${hasDisciplineCode ? ' weekly-calendar__event--discipline-code' : ''}`}
+              className={`weekly-calendar__event weekly-calendar__event--${color}${hasDisciplineCode ? ' weekly-calendar__event--discipline-code' : ''}${readOnly && onActivateEntry ? ' weekly-calendar__event--navigable' : ''}`}
               style={{ gridColumn: entry.dia_semana + 1, gridRow: `${row} / span ${span}`, alignSelf: 'start', top: `${topInset}%`, height: `calc(${100 - topInset - bottomInset}% - 8px)` }}
               aria-label={`${name}, ${days[entry.dia_semana - 1]}, das ${String(entry.hora_inicio).slice(0, 5)} às ${String(entry.hora_fim).slice(0, 5)}`}
-              title={readOnly ? name : `Editar ${name.toLowerCase()}`}
-              onClick={() => !readOnly && onSelectEntry?.(entry)}
-              disabled={readOnly}
+              title={readOnly ? (onActivateEntry ? `Ver detalhes de ${name}` : name) : `Editar ${name.toLowerCase()}`}
+              onClick={() => readOnly ? onActivateEntry?.(entry) : onSelectEntry?.(entry)}
+              disabled={readOnly && !onActivateEntry}
             >
               {eventLabel(entry)}
             </button>

@@ -52,8 +52,8 @@ function BalaoMascote({
     whileElementsMounted: autoUpdate,
     middleware: [
       offset(32),
-      flip({ boundary: document.getElementById('app-viewport') || 'clippingAncestors', padding: 12, fallbackAxisSideDirection: 'start' }),
-      shift({ boundary: document.getElementById('app-viewport') || 'clippingAncestors', padding: 24 }),
+      flip({ boundary: document.getElementById('app-viewport') || 'clippingAncestors', padding: { top: imageSrc ? 58 : 24, right: 24, bottom: 24, left: 24 }, fallbackAxisSideDirection: 'start' }),
+      shift({ boundary: document.getElementById('app-viewport') || 'clippingAncestors', padding: { top: imageSrc ? 58 : 24, right: 24, bottom: 24, left: 24 } }),
       arrow({ element: arrowElement, padding: 34 }),
       hide({ strategy: 'referenceHidden' }),
     ],
@@ -91,15 +91,18 @@ function BalaoMascote({
             <FloatingArrow
               ref={setArrowElement}
               context={context}
-              width={30}
-              height={15}
+              width={16}
+              height={8}
               tipRadius={2}
-              fill="var(--mascot-tip-background, white)"
+              fill="var(--mascot-tip-background, #dff0f6)"
+              stroke="var(--mascot-tip-border, #9cdeea)"
+              strokeWidth={1}
             />
           )}
 
           <div className="mascot-tip__layout">
             <div className="mascot-tip__content">
+              <span className="mascot-tip__tag">Salomão</span>
               <p id={descriptionId} className="mascot-tip__text" aria-live="polite" aria-atomic="true">
                 {text}
               </p>

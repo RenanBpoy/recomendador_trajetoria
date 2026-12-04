@@ -1,4 +1,4 @@
-import { BookOpen, NotebookTabs, CircleUserRound, ListChecks, MoonStar, UsersRound } from 'lucide-react'
+import { BookOpen, CircleUserRound, ListChecks, MoonStar, UsersRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import BalaoMascote from '../BalaoMascote/BalaoMascote'
 import { hasGeneratedRecommendation } from '../../services/recommendation'
@@ -18,9 +18,6 @@ export default function SalomaoPanel({ target, open, onClose, userId }) {
         </Link>
         <Link className="salomao-shortcut--disciplines" to="/disciplinas" onClick={onClose}>
           <BookOpen size={24} aria-hidden="true" /><span>Disciplinas</span><small>Dados e aprovação</small>
-        </Link>
-        <Link className="salomao-shortcut--diaries" to="/diarios-classe" onClick={onClose}>
-          <NotebookTabs size={24} aria-hidden="true" /><span>Diários de classe</span><small>Consulte uma turma</small>
         </Link>
         <Link className="salomao-shortcut--profile" to="/perfil" onClick={onClose}>
           <CircleUserRound size={24} aria-hidden="true" /><span>Perfil</span><small>Sua conta</small>

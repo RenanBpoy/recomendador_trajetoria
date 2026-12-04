@@ -87,7 +87,7 @@ function FirstRecommendationSteps({
             <StepMarker number={1} completed />
             <div className="recommendation-step__content">
               <h3>{institutional ? 'Histórico acadêmico da UFSM' : 'Histórico acadêmico enviado'}</h3>
-              <p>{institutional ? 'Recebido automaticamente. Confira na grade.' : 'Seu arquivo já está pronto para análise.'}</p>
+              <p>{institutional ? 'Recebido automaticamente. Confira na matriz.' : 'Seu arquivo já está pronto para análise.'}</p>
             </div>
             <strong>Concluído</strong>
           </Link>
@@ -98,7 +98,7 @@ function FirstRecommendationSteps({
             title={institutional ? 'Histórico acadêmico da UFSM' : 'Envie seu histórico acadêmico'}
             description={institutional ? 'Os dados são consultados ao entrar. Não é necessário enviar um PDF.' : 'Precisamos dele para identificar as disciplinas concluídas e pendentes.'}
             duration={institutional ? undefined : 'Leva cerca de 1 minuto'}
-            action={institutional ? 'Ver grade' : 'Carregar histórico'}
+            action={institutional ? 'Ver matriz' : 'Carregar histórico'}
             to="/grade"
             onGuideAction={() => completeGuideAction('open-history')}
           />

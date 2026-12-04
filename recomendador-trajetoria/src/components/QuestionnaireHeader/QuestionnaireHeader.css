@@ -1,35 +1,11 @@
-.questionnaire-header {
-  min-height: 76px;
-  padding: max(16px, env(safe-area-inset-top)) 18px 12px;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
-  display: grid;
-  grid-template-columns: 40px 1fr 40px;
-  align-items: center;
-  gap: 12px;
-}
-
-.questionnaire-header__action.icon-square {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  justify-self: center;
-}
-
-.questionnaire-header__title {
-  min-width: 0;
-  text-align: center;
-  display: grid;
-  gap: 2px;
-}
-
-.questionnaire-header__title strong {
-  color: var(--text);
-  font-size: 14px;
-  line-height: 1.2;
-}
-
-.questionnaire-header__title span {
-  color: var(--muted);
-  font-size: 9px;
-  line-height: 1.2;
-}
+.questionnaire-header.new-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.questionnaire-header .brand-eyebrow { display: block; font-size: 11.5px; font-weight: 800; color: var(--cyan); letter-spacing: -.01em; margin-bottom: 2px; }
+.questionnaire-header .page-title { margin: 0; font-size: 23px; line-height: 1.12; font-weight: 850; letter-spacing: -.035em; color: var(--text); }
+.questionnaire-header .header-actions { display: flex; gap: 8px; align-items: center; padding-top: 2px; }
+.questionnaire-header .icon-circle { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #20cee585; background: #0b2436d1; color: var(--cyan); display: grid; place-items: center; cursor: pointer; transition: border-color .2s, background .2s, transform .15s; }
+.questionnaire-header .icon-circle:hover:not(:disabled) { border-color: #5ae8fb; background: #20cee529; transform: scale(1.04); }
+.questionnaire-header .icon-circle.ghost { border-color: var(--border); color: var(--muted); }
+.questionnaire-header .icon-circle.ghost:hover:not(:disabled) { border-color: var(--cyan); color: var(--text); }
+.questionnaire-header .icon-circle:disabled { opacity: .42; cursor: not-allowed; }
+.questionnaire-header svg { width: 16px; height: 16px; }
+.questionnaire-page > .questionnaire-header { margin: 20px 18px 0; flex-shrink: 0; }

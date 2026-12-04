@@ -198,7 +198,7 @@ function Grade() {
 
   return (
     <main className="mobile-page grade-page">
-      <AppHeader title="Grade curricular" />
+      <AppHeader title="Matriz curricular" />
       <div className="grade-page__content">
         <section className="academic-context" aria-label="Contexto acadêmico">
           <div>
@@ -212,7 +212,7 @@ function Grade() {
 
         {!institutional && !profile?.ppc_id && (
           <section className="grade-page__missing-ppc">
-            <strong>Escolha seu PPC para montar a grade</strong>
+            <strong>Escolha seu PPC para montar a matriz</strong>
             <p>A seleção fica salva no seu perfil e será usada em todos os cálculos de progresso.</p>
             <button type="button" onClick={() => navigate('/perfil')}>Escolher no perfil</button>
           </section>
@@ -221,6 +221,7 @@ function Grade() {
         {error && <p className="form-feedback is-error" role="alert">{error}</p>}
         {(institutional || profile?.ppc_id) && (!institutional || !error) && (
           <CurriculumPanel
+            curriculum={curriculum}
             components={components}
             history={history}
             manualMappings={manualMappings}

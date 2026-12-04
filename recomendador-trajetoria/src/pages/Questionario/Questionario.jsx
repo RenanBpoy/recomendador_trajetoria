@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Info, Sparkles } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AgreementScale from '../../components/AgreementScale/AgreementScale'
 import {
@@ -7,8 +7,6 @@ import {
   useFirstAccessGuideTarget,
 } from '../../components/FirstAccessGuide/FirstAccessGuideContext'
 import QuestionnaireHeader from '../../components/QuestionnaireHeader/QuestionnaireHeader'
-import QuestionnaireQuestion from '../../components/QuestionnaireQuestion/QuestionnaireQuestion'
-import QuestionnaireSection from '../../components/QuestionnaireSection/QuestionnaireSection'
 import {
   completeCurrentQuestionnaire,
   getCurrentQuestionnaire,
@@ -25,6 +23,7 @@ function Questionario() {
   const [saving, setSaving] = useState(false)
   const [saveState, setSaveState] = useState('')
   const [error, setError] = useState('')
+  const unsavedAnswers = useRef(false)
 
   const questions = useMemo(
     () => questionnaire?.secoes.flatMap((section) => (
@@ -64,6 +63,7 @@ function Questionario() {
           ? { ...question, resposta: value } : question),
       })),
     }))
+    unsavedAnswers.current = true
     setSaveState('Respostas serão salvas ao concluir.')
     completeGuideAction('answer-questionnaire')
   }
@@ -83,6 +83,7 @@ function Questionario() {
       await completeCurrentQuestionnaire(questionnaire.id, Object.fromEntries(
         questions.map((question) => [question.id, question.resposta]),
       ))
+      unsavedAnswers.current = false
       navigate('/home', { replace: true })
     } catch (requestError) {
       setError(requestError.message || 'Não foi possível concluir o questionário.')
@@ -95,10 +96,16 @@ function Questionario() {
     }
   }
 
+  function handleLeave(destination) {
+    if (saving) return
+    if (unsavedAnswers.current && !window.confirm('Suas respostas ainda não foram enviadas. Sair sem concluir o questionário?')) return
+    navigate(destination)
+  }
+
   if (loading) {
     return (
       <div className="mobile-page questionnaire-page">
-        <QuestionnaireHeader />
+        <QuestionnaireHeader onBack={() => handleLeave(-1)} onClose={() => handleLeave('/home')} disabled={saving} />
         <main className="questionnaire-page__state" role="status">Carregando questionário...</main>
       </div>
     )
@@ -107,7 +114,7 @@ function Questionario() {
   if (!questionnaire || !currentQuestion) {
     return (
       <div className="mobile-page questionnaire-page">
-        <QuestionnaireHeader />
+        <QuestionnaireHeader onBack={() => handleLeave(-1)} onClose={() => handleLeave('/home')} disabled={saving} />
         <main className="questionnaire-page__state">
           <p role="alert">{error || 'Nenhuma pergunta está disponível no momento.'}</p>
           <button className="outline-button" type="button" onClick={() => navigate('/home')}>Voltar para a Home</button>
@@ -124,36 +131,26 @@ function Questionario() {
 
   return (
     <div className="mobile-page questionnaire-page">
-      <QuestionnaireHeader />
-
-      <main className="questionnaire-page__content">
-        <QuestionnaireSection
-          sectionNumber={sectionIndex + 1}
-          totalSections={questionnaire.secoes.length}
-          title={currentSection.titulo}
-          description={currentSection.descricao}
-          currentStep={currentQuestion.ordem_secao}
-          totalSteps={currentSection.perguntas.length}
-        />
-
-        <section className="questionnaire-progress" aria-label="Progresso do questionário">
-          <div className="questionnaire-progress__meta">
-            <span>{currentSection.titulo.split(' ')[0].toUpperCase()}</span>
-            <strong>{currentQuestion.ordem_secao} de {currentSection.perguntas.length}</strong>
+      <main className="q-screen">
+        <section className="top-canvas" aria-labelledby="questionnaire-question">
+          <QuestionnaireHeader onBack={() => handleLeave(-1)} onClose={() => handleLeave('/home')} disabled={saving} />
+          <div className="crumb-pill">
+            <strong>Seção {sectionIndex + 1} de {questionnaire.secoes.length}</strong>
+            <span>· {currentSection.titulo}</span>
           </div>
-          <div className="questionnaire-progress__track">
-            <span style={{ width: `${percentage}%` }} />
-          </div>
-          <div className="questionnaire-progress__caption">
-            <span>PERGUNTA {currentIndex + 1} DE {total}</span>
-            <strong>{percentage}%</strong>
-          </div>
+          <h2 id="questionnaire-question" className="big-q">{currentQuestion.texto}</h2>
+          <aside className="hint-inline">
+            <Info size={15} aria-hidden="true" />
+            <p>{currentSection.orientacao || 'Responda considerando sua experiência atual.'}</p>
+          </aside>
+          <section className="thin-prog" aria-label="Progresso do questionário">
+            <div className="thin-prog-meta"><span>Pergunta {currentIndex + 1} de {total}</span><span>{percentage}%</span></div>
+            <div className="thin-prog-track" role="progressbar" aria-label="Perguntas respondidas" aria-valuenow={percentage} aria-valuemin={0} aria-valuemax={100}>
+              <div className="thin-prog-fill" style={{ width: `${percentage}%` }} />
+            </div>
+          </section>
         </section>
-
-        <QuestionnaireQuestion number={currentIndex + 1}>
-          {currentQuestion.texto}
-        </QuestionnaireQuestion>
-
+        <section className="thumb-dock" aria-label="Resposta e navegação">
         {currentQuestion.tipo_resposta === 'ESCOLHA_UNICA' ? (
           <fieldset className="questionnaire-context-options" ref={answerGuideRef} disabled={saving}>
             <legend>Selecione uma opção</legend>
@@ -168,21 +165,14 @@ function Questionario() {
           </fieldset>
         ) : (
           <AgreementScale
+            heading="Quanto representa você?"
             guideRef={answerGuideRef}
             selectedValue={currentQuestion.resposta}
             onChange={handleAnswer}
             disabled={saving}
           />
         )}
-
-        <aside className="questionnaire-hint">
-          <Info size={17} aria-hidden="true" />
-          <p>
-            {currentSection.orientacao || 'Responda considerando sua experiência atual.'}
-          </p>
-        </aside>
-
-        <div className="questionnaire-actions">
+        <div className="questionnaire-actions btn-row">
           <button
             className="outline-button questionnaire-actions__button"
             type="button"
@@ -202,13 +192,12 @@ function Questionario() {
             <ArrowRight size={16} />
           </button>
         </div>
-
-        {error && <p className="questionnaire-page__error" role="alert">{error}</p>}
-
-        <p className="questionnaire-save-note" role="status">
-          <Sparkles size={13} aria-hidden="true" />
-          {saveState || 'As respostas serão salvas ao concluir. Finalize antes de sair.'}
-        </p>
+          {error && <p className="questionnaire-page__error" role="alert">{error}</p>}
+          <p className="questionnaire-save-note save-note" role="status">
+            <Sparkles size={13} aria-hidden="true" />
+            {saveState || 'As respostas serão salvas ao concluir. Finalize antes de sair.'}
+          </p>
+        </section>
       </main>
     </div>
   )

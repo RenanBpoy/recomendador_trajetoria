@@ -285,7 +285,7 @@ function Semana() {
           </div>
 
           {loading ? <p className="week-page__loading">Carregando plano...</p> : (
-            <ScheduleGrid entries={items} onSelectSlot={openNewItem} onSelectEntry={openExistingItem} />
+            <ScheduleGrid entries={items} onSelectSlot={openNewItem} onSelectEntry={openExistingItem} footerText={null} />
           )}
         </div>
 

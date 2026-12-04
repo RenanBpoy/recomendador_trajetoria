@@ -1,10 +1,11 @@
-import { AlertCircle, ArrowLeft, CalendarX2, Clock3, Gauge, ShieldAlert } from 'lucide-react'
-import { Navigate } from 'react-router-dom'
+import { AlertCircle, ArrowLeft, CalendarX2, Clock3, Gauge, Search, ShieldAlert } from 'lucide-react'
+import { Link, Navigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import AppHeader from '../../components/AppHeader/AppHeader'
 import BottomNav from '../../components/BottomNav/BottomNav'
 import { getCurrentRecommendation, hasGeneratedRecommendation } from '../../services/recommendation'
 import { useStoredAuth } from '../../hooks/useStoredAuth'
+import thinkingMascot from '../../assets/img/thinking.png'
 import './TambemAnalisamos.css'
 
 const reasonDetails = {
@@ -27,6 +28,8 @@ export default function TambemAnalisamos() {
   const allowed = hasGeneratedRecommendation(userId)
   const [state, setState] = useState({ data: null, error: '' })
   const [retry, setRetry] = useState(0)
+  const [search, setSearch] = useState('')
+  const [reasonFilter, setReasonFilter] = useState('all')
 
   useEffect(() => {
     if (!allowed) return undefined
@@ -40,14 +43,25 @@ export default function TambemAnalisamos() {
   if (!allowed) return <Navigate to="/home" replace />
 
   const items = state.data?.nao_selecionadas || []
+  const reasonKeys = [...new Set(items.map((item) => item.motivo_codigo || 'OUTRO'))]
+  const normalize = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR')
+  const query = normalize(search).trim()
+  const visibleItems = items.filter((item) => (
+    (reasonFilter === 'all' || (item.motivo_codigo || 'OUTRO') === reasonFilter)
+    && normalize(`${item.disciplina_nome} ${item.disciplina_codigo}`).includes(query)
+  ))
 
   return (
     <main className="mobile-page also-analyzed-page">
       <AppHeader title="Também analisamos" icon={ArrowLeft} to="/recomendacao" ariaLabel="Voltar para a recomendação" />
       <div className="also-analyzed-page__content">
         <section className="also-analyzed-intro">
-          <h2>O Salomão também analisou estas disciplinas</h2>
-          <p>O Salomão também considerou estas disciplinas, mas encontrou motivos para não incluí-las na recomendação atual.</p>
+          <div>
+            <span className="also-analyzed-eyebrow">O que meus bigodes consideraram</span>
+            <h2>Nem toda ideia entrou no plano.</h2>
+            <p>Estes foram os motivos.</p>
+          </div>
+          <img src={thinkingMascot} alt="Salomão pensativo" />
         </section>
 
         {state.data?.alertas?.filter((message) => /pré-requisit/i.test(message)).map((message) => (
@@ -77,12 +91,20 @@ export default function TambemAnalisamos() {
 
         {items.length > 0 && (
           <section className="also-analyzed-list" aria-label="Disciplinas não selecionadas">
-            <header><strong>{items.length}</strong><span>{items.length === 1 ? 'disciplina analisada' : 'disciplinas analisadas'}</span></header>
-            {items.map((item, index) => {
-              const { label, tone, Icon } = detailFor(item.motivo_codigo)
+            <div className="also-analyzed-toolbar">
+              <label className="also-analyzed-search">
+                <Search size={14} aria-hidden="true" />
+                <input type="search" aria-label="Buscar disciplina ou código" placeholder="Buscar disciplina ou código" value={search} onChange={(event) => setSearch(event.target.value)} />
+              </label>
+              <div className="also-analyzed-filters" role="group" aria-label="Filtrar por motivo">
+                <button type="button" aria-pressed={reasonFilter === 'all'} onClick={() => setReasonFilter('all')}>Todas</button>
+                {reasonKeys.map((key) => <button key={key} type="button" aria-pressed={reasonFilter === key} onClick={() => setReasonFilter(key)}>{detailFor(key).label}</button>)}
+              </div>
+            </div>
+            {visibleItems.map((item, index) => {
+              const { label, tone } = detailFor(item.motivo_codigo)
               return (
                 <article className={`also-analyzed-card also-analyzed-card--${tone}`} key={`${item.disciplina_codigo}-${item.motivo_codigo}-${index}`}>
-                  <div className="also-analyzed-card__icon"><Icon size={18} aria-hidden="true" /></div>
                   <div className="also-analyzed-card__content">
                     <span>{item.disciplina_codigo} · {item.semestre_recomendado}º semestre</span>
                     <h3>{item.disciplina_nome}</h3>
@@ -92,8 +114,11 @@ export default function TambemAnalisamos() {
                 </article>
               )
             })}
+            {!visibleItems.length && <p className="also-analyzed-loading" role="status">Nenhuma disciplina corresponde à busca e ao motivo selecionados.</p>}
           </section>
         )}
+        <p className="also-analyzed-note">Ficar fora desta recomendação não significa ficar fora da sua trajetória.</p>
+        <Link className="also-analyzed-back" to="/recomendacao"><ArrowLeft size={16} aria-hidden="true" />Voltar à recomendação</Link>
       </div>
       <BottomNav />
     </main>

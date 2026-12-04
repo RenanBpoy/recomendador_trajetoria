@@ -1,3 +1,4 @@
+import { studentFirstName } from '../../utils/studentName.mjs'
 import { Bell, CircleHelp, CircleUserRound, GraduationCap, LockKeyhole } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -25,10 +26,6 @@ function courseName(code) {
   if (code === '314') return 'Sistemas de Informação'
   if (code === '307') return 'Ciência da Computação'
   return `Curso ${code || 'não identificado'}`
-}
-
-function firstName(name) {
-  return String(name || 'Estudante').trim().split(/\s+/)[0]
 }
 
 function Perfil() {
@@ -64,7 +61,7 @@ function Perfil() {
     try {
       const updatedProfile = await saveSelectedCurriculum(selectedPpcId)
       updateStoredProfile(updatedProfile)
-      setFeedback('PPC salvo. A grade e os progressos já usam essa versão.')
+      setFeedback('PPC salvo. A matriz e os progressos já usam essa versão.')
     } catch (requestError) {
       setError(requestError.message || 'Não foi possível salvar o PPC.')
     } finally {
@@ -85,7 +82,7 @@ function Perfil() {
       <div className="profile-page__content">
         <section className="profile-identity">
           <div className="profile-avatar" />
-          <div><h2>{firstName(profile?.nome)}</h2><p>{courseName(profile?.curso_codigo)}</p><span>{profile?.matricula || '—'}</span></div>
+          <div><h2>{studentFirstName(profile?.nome)}</h2><p>{courseName(profile?.curso_codigo)}</p><span>{profile?.matricula || '—'}</span></div>
         </section>
 
         <section className="profile-ppc" aria-labelledby="profile-ppc-title">

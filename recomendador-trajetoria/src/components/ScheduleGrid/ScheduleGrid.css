@@ -137,3 +137,5 @@
   .weekly-calendar__event { margin: 3px; padding: 0 1px; border-radius: 9px; }
   .weekly-calendar__event--discipline-code { font-size: 7px; }
 }
+.schedule-grid.is-readonly .weekly-calendar__event--navigable { cursor: pointer; }
+.schedule-grid.is-readonly .weekly-calendar__event--navigable:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }

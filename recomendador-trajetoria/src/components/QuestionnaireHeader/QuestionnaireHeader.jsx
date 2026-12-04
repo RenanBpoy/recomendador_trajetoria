@@ -1,33 +1,24 @@
 import { ArrowLeft, X } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import './QuestionnaireHeader.css'
 
-function QuestionnaireHeader() {
+function QuestionnaireHeader({ onBack, onClose, disabled = false }) {
   const navigate = useNavigate()
 
   return (
-    <header className="questionnaire-header">
-      <button
-        className="icon-square questionnaire-header__action"
-        type="button"
-        aria-label="Voltar"
-        onClick={() => navigate(-1)}
-      >
-        <ArrowLeft size={18} />
-      </button>
-
-      <div className="questionnaire-header__title">
-        <strong>Questionário</strong>
-        <span>Perfil acadêmico</span>
+    <header className="questionnaire-header new-header">
+      <div>
+        <span className="brand-eyebrow">Salomão</span>
+        <h1 className="page-title">Questionário</h1>
       </div>
-
-      <Link
-        className="icon-square questionnaire-header__action"
-        to="/home"
-        aria-label="Fechar questionário"
-      >
-        <X size={18} />
-      </Link>
+      <div className="header-actions">
+        <button className="icon-circle ghost" type="button" disabled={disabled} aria-label="Voltar" onClick={onBack || (() => navigate(-1))}>
+          <ArrowLeft size={16} aria-hidden="true" />
+        </button>
+        <button className="icon-circle" type="button" disabled={disabled} aria-label="Fechar questionário" onClick={onClose || (() => navigate('/home'))}>
+          <X size={16} aria-hidden="true" />
+        </button>
+      </div>
     </header>
   )
 }

@@ -5,8 +5,8 @@ import AppNotice from '../AppNotice/AppNotice'
 import '../../pages/Professores/Professores.css'
 import './ConsultaAcademica.css'
 
-export default function ConsultaLayout({ title, back = '/home', children }) {
-  return <main className="mobile-page consulta-page"><AppHeader title={title} icon={ArrowLeft} to={back} ariaLabel="Voltar" /><div className="professors-content">{children}</div><BottomNav /></main>
+export default function ConsultaLayout({ title, back = '/home', children, className = '' }) {
+  return <main className={`mobile-page consulta-page ${className}`}><AppHeader title={title} icon={ArrowLeft} to={back} ariaLabel="Voltar" /><div className="professors-content">{children}</div><BottomNav /></main>
 }
 
 export function ConsultaEstado({ error, retry }) {

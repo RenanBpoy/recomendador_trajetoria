@@ -2,7 +2,7 @@
 from collections import Counter
 from datetime import time
 from urllib.parse import quote, urlencode
-from uuid import NAMESPACE_URL, UUID, uuid5
+from uuid import NAMESPACE_URL, uuid5
 
 from app.core.errors import DataSourceUnavailableError
 from app.domain.entities import (
@@ -161,19 +161,11 @@ class UfsmRecommendationProvider:
         if not codes:
             return Page(())
         own = self.profile.curso_codigo
-        # A UFSM exige o curso na consulta. O catálogo local fornece apenas pistas:
-        # somente as turmas que a UFSM confirmar para o período entram no motor.
-        hints = set()
-        cursor = None
-        while True:
-            old = await self.legacy.list_class_offerings(limit=500, cursor=cursor)
-            hints.update(row.curso_codigo for row in old.items if row.disciplina_codigo in codes)
-            if not old.next_cursor or old.next_cursor == str(cursor):
-                break
-            cursor = UUID(old.next_cursor)
+        # Consulta apenas o curso do aluno e cursos configurados ou já observados
+        # nas ofertas oficiais da UFSM, sem consultar o catálogo legado.
         configured = self.auth.settings.ufsm_recommendation_extra_courses.split(",")
         observed = cached_offering_courses(self.auth, ano, semestre, codes)
-        courses = [own, *sorted(({x.strip() for x in configured if x.strip()} | hints | observed) - {own})]
+        courses = [own, *sorted(({x.strip() for x in configured if x.strip()} | observed) - {own})]
         offerings = {}
         for course in courses:
             path = "/ofertas?" + urlencode({"cursoCodigo": course, "ano": ano, "semestre": semestre})

@@ -8,7 +8,7 @@ import './BottomNav.css'
 
 const items = [
   { id: 'início', label: 'Início', to: '/home', icon: House },
-  { id: 'grade', label: 'Grade', to: '/grade', icon: Grid3X3 },
+  { id: 'grade', label: 'Matriz', to: '/grade', icon: Grid3X3 },
   { id: 'plano', label: 'Plano', to: '/semana', icon: CalendarDays },
   // { id: 'agenda', label: 'Agenda', to: '/calendario', icon: CalendarDays },
   { id: 'perfil', label: 'Perfil', to: '/perfil', icon: CircleUserRound },

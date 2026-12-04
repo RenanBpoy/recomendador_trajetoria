@@ -13,7 +13,7 @@ const answerLabels = {
   10: 'Concordo totalmente',
 }
 
-function AgreementScale({ selectedValue = null, onChange, disabled = false, guideRef }) {
+function AgreementScale({ selectedValue = null, onChange, disabled = false, guideRef, heading = 'Quanto esta afirmação representa você?' }) {
   const selectedLabel = selectedValue
     ? `${selectedValue} · ${answerLabels[selectedValue]}`
     : 'Selecione uma resposta'
@@ -21,7 +21,7 @@ function AgreementScale({ selectedValue = null, onChange, disabled = false, guid
   return (
     <section ref={guideRef} className="agreement-scale" aria-labelledby="agreement-scale-title">
       <div className="agreement-scale__heading">
-        <h2 id="agreement-scale-title">Quanto esta afirmação representa você?</h2>
+        <h2 id="agreement-scale-title">{heading}</h2>
         <strong>{selectedLabel}</strong>
       </div>
 

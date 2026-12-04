@@ -1,0 +1,73 @@
+/* Shared presentation tokens; page-owned layouts and states stay unchanged. */
+:root {
+  --radius-card: 22px;
+  --radius-control: 999px;
+  --orbit-halo: radial-gradient(ellipse 430px 400px at 50% 0, #17465f70, transparent 80%);
+}
+.mobile-page:not(.login-page):not(.ufsm-callback) {
+  background-image: var(--orbit-halo);
+  background-repeat: no-repeat;
+}
+.mobile-page :is(.primary-button, .outline-button, .danger-button) { border-radius: var(--radius-control); }
+.mobile-page .primary-button { background: var(--cyan); }
+.mobile-page .danger-button { background: transparent; }
+.mobile-page :is(.app-header__title, .section-title) { letter-spacing: -.035em; }
+.mobile-page :is(
+  .course-progress-card, .carga-planejada, .academic-context, .calendar-card,
+  .recommendation-summary, .recommendation-state, .recommendation-empty,
+  .professor-identity, .professor-discipline, .professors-discovery,
+  .course-list, .agreement-scale
+) { border-radius: var(--radius-card); border-color: var(--border); }
+.mobile-page :is(.course-progress-card, .carga-planejada, .professors-discovery) {
+  background: var(--surface);
+  box-shadow: none;
+}
+.mobile-page .course-progress-ring { background: conic-gradient(var(--cyan) var(--course-progress), var(--surface-muted) 0); }
+.mobile-page .course-progress-ring::before { background: var(--bg-soft); }
+.mobile-page .metric-strip__grid { padding: 0; border: 0; background: transparent; gap: 8px; }
+.mobile-page .metric-strip__item { background: var(--bg-soft); border-radius: 14px; padding: 14px 6px; }
+.mobile-page .metric-strip__item strong { font-size: 18px; letter-spacing: -.035em; }
+.mobile-page .metric-strip__item span { line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+.mobile-page .course-search { border-radius: var(--radius-control); }
+.mobile-page .bottom-nav { background: var(--bg-soft); }
+.mobile-page .icon-square { border-radius: 50%; }
+
+/* Proposal 7: avatar and progress in one orbit, with centered identity. */
+.profile-page .profile-page__content {
+  flex: 1; padding: 12px 22px calc(var(--nav-space) + 20px);
+  display: flex; flex-direction: column; gap: 24px;
+}
+.profile-page .profile-identity { padding: 0; flex-direction: column; text-align: center; gap: 18px; }
+.profile-orbit {
+  width: 172px; height: 172px; border-radius: 50%; padding: 5px; flex-shrink: 0;
+  background: conic-gradient(var(--cyan) var(--profile-progress), var(--surface-muted) 0);
+}
+.profile-orbit__center {
+  width: 100%; height: 100%; border-radius: 50%; background: var(--bg-soft);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+}
+.profile-orbit .profile-avatar-control { width: 148px; height: 148px; }
+.profile-orbit .profile-avatar-control__image { border: 0; background: var(--surface); }
+.profile-orbit .profile-avatar-control__edit { width: 32px; height: 32px; }
+.profile-identity__details { min-width: 0; max-width: 100%; }
+.profile-page .profile-identity__details h2 { margin: 0 0 7px; font-size: 23px; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.profile-page .profile-identity__details p { font-size: 12px; line-height: 1.5; }
+.profile-identity .profile-identity__details > span { font-size: 11px; color: var(--cyan); }
+.profile-page .profile-identity .profile-identity__details > button { font-size: 11px; min-height: 32px; margin-top: 3px; padding: 5px 8px; }
+.profile-page .metric-strip, .profile-page .account-settings { margin: 0; }
+.profile-page .metric-strip h2 { font-size: 13px; margin-bottom: 12px; }
+.profile-page .account-settings h2 { font-size: 14px; margin-bottom: 12px; }
+.profile-page .account-settings > div { gap: 10px; }
+.profile-page .account-settings button { min-height: 64px; padding: 12px 16px; border-radius: var(--radius-control); background: var(--surface); }
+.profile-page .account-settings__icon {
+  flex-shrink: 0; width: 34px; height: 34px;
+  background: color-mix(in srgb, var(--cyan) 11%, var(--surface));
+}
+.profile-page .account-settings__copy { min-width: 0; }
+.profile-page .account-settings__copy strong { font-size: 12px; line-height: 1.4; }
+.profile-page .account-settings__copy small { font-size: 10px; line-height: 1.4; }
+.profile-page .profile-page__logout { margin-top: 0; }
+@media (max-width: 350px) {
+  .profile-page .profile-page__content { padding-inline: 16px; }
+  .profile-page .account-settings button { padding-inline: 12px; }
+}

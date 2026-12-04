@@ -1,3 +1,12 @@
+.first-access-guide__home-spotlight {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  pointer-events: none;
+  overflow: hidden;
+  animation: first-access-guide-dim 180ms ease-out both;
+}
+
 .first-access-guide__backdrop {
   position: fixed;
   inset: 0;
@@ -34,6 +43,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .first-access-guide__home-spotlight,
   .first-access-guide__backdrop,
   .first-access-guide__target { animation: none; }
 }
@@ -55,3 +65,7 @@
 .minimized-guide:focus-visible { outline: 3px solid var(--cyan); outline-offset: 4px; border-radius: 16px; }
 .minimized-guide img { width: 100%; height: 96px; object-fit: contain; pointer-events: none; }
 .minimized-guide__error { position: fixed; z-index: 10021; bottom: 90px; left: 16px; max-width: 260px; padding: 12px; background: #102956; color: white; border-radius: 12px; font-size: 13px; }
+/* No duplicate portrait on the home: the scene's Salomão speaks directly. */
+.mascot-tip.first-access-guide__home-tip {
+  width: min(300px, calc(100vw - 64px));
+}

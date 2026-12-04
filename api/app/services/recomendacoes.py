@@ -392,11 +392,12 @@ class RecomendacaoService:
             latest_history,
             equivalent_codes,
         )
-        # Sem oferta nem equivalente com horário, a disciplina não disputa
-        # vaga. O histórico permanece completo para calcular o desempenho.
+        # Consulta estatísticas apenas das candidatas com oferta e requisitos
+        # atendidos. Disciplinas exclusivas do histórico não geram consultas;
+        # o histórico completo continua disponível para aprovação e desempenho.
         relevant_codes = {
-            *(code for code, offerings in offerings_by_code.items() if offerings),
-            *performance_history.keys(),
+            code for code, offerings in offerings_by_code.items()
+            if offerings and code not in blocked_requirements
         }
         statistics_codes = tuple(sorted({
             equivalent_code

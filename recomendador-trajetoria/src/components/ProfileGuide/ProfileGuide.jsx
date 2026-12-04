@@ -20,7 +20,7 @@ const legacySteps = [
   {
     target: 'academic',
     placement: 'top',
-    text: 'Agora, seus dados acadêmicos. Aqui ficam seu curso, matrícula e o PPC usado para organizar sua grade. Se precisar, você também pode trocar o PPC por aqui.',
+    text: 'Agora, seus dados acadêmicos. Aqui ficam seu curso, matrícula e o PPC usado para organizar sua matriz. Se precisar, você também pode trocar o PPC por aqui.',
   },
 
   {
@@ -32,7 +32,7 @@ const legacySteps = [
   {
     target: 'help',
     placement: 'top',
-    text: 'E se surgir alguma dúvida pelo caminho, passe em “Ajuda e suporte”. Lá você encontra orientações sobre a grade, o histórico e também pode rever nosso guia inicial. Eu sabia que você sentiria minha falta!',
+    text: 'E se surgir alguma dúvida pelo caminho, passe em “Ajuda e suporte”. Lá você encontra orientações sobre a matriz, o histórico e também pode rever nosso guia inicial. Eu sabia que você sentiria minha falta!',
   },
 
 ]
@@ -46,7 +46,7 @@ const institutionalSteps = [
   {
     target: 'academic',
     placement: 'top',
-    text: 'Neste card estão seu curso, matrícula e PPC oficiais. Eu recebo essas informações da UFSM para organizar sua grade.',
+    text: 'Neste card estão seu curso, matrícula e PPC oficiais. Eu recebo essas informações da UFSM para organizar sua matriz.',
   },
   {
     target: 'help',

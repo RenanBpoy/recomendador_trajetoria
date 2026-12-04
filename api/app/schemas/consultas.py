@@ -1,3 +1,4 @@
+from typing import Literal
 from uuid import UUID
 from pydantic import BaseModel
 from app.schemas.academic import DisciplinaResponse, OfertaTurmaResponse
@@ -40,3 +41,13 @@ class DiarioClasseOut(EstatisticasProfessorOut):
     oferta: OfertaTurmaResponse
     acesso_completo: bool
     registros: list[RegistroDiarioOut]
+
+
+class ConsultaDisciplinaUfsmOut(BaseModel):
+    fonte_dados: Literal["UFSM"]
+    codigo: str
+    nome: str
+    carga_horaria: int | None = None
+    creditos: int | None = None
+    carga_horaria_extensao: int | None = None
+    ativa: bool | None = None

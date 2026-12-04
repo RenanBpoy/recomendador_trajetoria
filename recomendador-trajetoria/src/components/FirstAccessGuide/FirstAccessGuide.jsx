@@ -1,3 +1,4 @@
+import { studentFirstName } from '../../utils/studentName.mjs'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import calendarMascot from '../../assets/img/calendar.png'
@@ -18,6 +19,7 @@ import ponderingMascot from '../../assets/img/salomao-pondering.png'
 import coffeeMascot from '../../assets/img/salomao-coffee.png'
 
 import MinimizedGuide from './MinimizedGuide'
+import HomeGuideSpotlight from './HomeGuideSpotlight'
 import SalomaoPanel from '../SalomaoPanel/SalomaoPanel'
 import { getActiveHistoryImport, isInstitutionalSession } from '../../services/academic'
 import { getCurrentQuestionnaire } from '../../services/questionnaire'
@@ -67,29 +69,29 @@ const legacySteps = [
     manualAdvance: true,
     dimPage: false,
     imageSrc: mascotes.apresentando,
-    text: 'Vamos conhecer sua trajetória, entender melhor seu perfil acadêmico e organizar sua semana para preparar sua primeira recomendação.',
+    text: 'Estas três velas representam sua trajetória, seu momento e sua agenda. Cada uma acende quando essa parte está pronta.',
     nextLabel: 'Vamos lá!',
   },
   {
-    targetId: 'first-access-mascot',
+    targetId: 'first-access-home-mascot',
     route: '/home',
     manualAdvance: true,
     dimPage: false,
     showResumePreview: true,
     highlightTarget: false,
     placement: 'top',
-    text: 'Caso queira explorar por conta própria, ficarei lendo aqui pertinho, é só me chamar para continuar de onde parou.',
+    text: 'Pode fechar este balão para explorar. Eu continuo aqui no centro: toque em mim para retomar o guia.',
     nextLabel: 'Continuar',
   },
   {
-    targetId: 'first-access-mascot',
+    targetId: 'first-access-home-mascot',
     route: '/home',
     manualAdvance: true,
     dimPage: false,
     showResumePreview: true,
     highlightTarget: false,
     placement: 'top',
-    text: 'Se eu estiver no caminho, é só me segurar e arrastar para outro canto da tela.',
+    text: 'Nas outras telas, fico no cantinho. Lá você pode me segurar e arrastar se eu estiver no caminho.',
     nextLabel: 'Continuar',
   },
 
@@ -99,7 +101,7 @@ const legacySteps = [
     route: '/home',
     imageSrc: mascotes.cafe,
     placement: 'top',
-    text: 'Seu histórico mostra o caminho que você já percorreu no curso. Toque em “Carregar histórico” para começarmos por ele.',
+    text: 'A vela Trajetória representa seu histórico. Toque nela para abrir a matriz e carregar seu PDF. Depois de processado, ela acende.',
   },
 
   {
@@ -108,7 +110,7 @@ const legacySteps = [
     manualAdvance: true,
     dimPage: false,
     imageSrc: mascotes.apresentando,
-    text: 'Esta é a sua grade curricular. Aqui você pode acompanhar o caminho que já percorreu e descobrir o que ainda falta pela frente.',
+    text: 'Esta é a sua matriz curricular. Aqui você pode acompanhar o caminho que já percorreu e descobrir o que ainda falta pela frente.',
     nextLabel: 'Carregar meu histórico',
   },
 
@@ -118,7 +120,7 @@ const legacySteps = [
     route: '/grade',
     imageSrc: mascotes.enviandoHistorico,
     placement: 'top',
-    text: 'Envie seu histórico em PDF para atualizar a situação das disciplinas. Depois, você poderá explorar a grade com calma.',
+    text: 'Envie seu histórico em PDF para atualizar a situação das disciplinas. Depois, você poderá explorar a matriz com calma.',
   },
 
   {
@@ -137,7 +139,7 @@ const legacySteps = [
     route: '/home',
     imageSrc: mascotes.pensando,
     placement: 'top',
-    text: 'Agora quero conhecer um pouco melhor sua rotina de estudos. Toque aqui para abrir o questionário.',
+    text: 'A vela Momento representa sua rotina de estudos. Toque nela para responder ao questionário; ela acende quando você concluir.',
   },
 
   {
@@ -194,7 +196,7 @@ const legacySteps = [
     route: '/home',
     imageSrc: mascotes.calendario,
     placement: 'top',
-    text: 'No Plano, você pode me mostrar seus compromissos e horários ocupados para que eu considere tudo isso nas recomendações.',
+    text: 'A vela Agenda representa sua semana. Toque nela para montar seu cronograma. Ela acende depois de salvar seus compromissos.',
   },
 
   {
@@ -217,12 +219,22 @@ const legacySteps = [
   },
 
   {
+    route: '/semana',
+    standalone: true,
+    manualAdvance: true,
+    dimPage: false,
+    imageSrc: mascotes.calendario,
+    text: 'Se deseja incluir uma DCG no seu cronograma, essa é a hora! Com a opção “Disciplina” selecionada, toque em um horário no quadro para ver as disciplinas disponíveis naquele período.',
+    nextLabel: 'Continuar',
+  },
+
+  {
     targetId: 'first-access-plan-grid',
     actionId: 'open-plan-slot',
     route: '/semana',
     imageSrc: mascotes.calendario,
     placement: 'top',
-    text: 'Escolha o tipo de atividade e toque em um horário livre da grade. Assim, vamos encaixar esse compromisso na sua semana.',
+    text: 'Escolha o tipo de atividade e toque em um horário livre da matriz. Assim, vamos encaixar esse compromisso na sua semana.',
   },
 
   {
@@ -250,7 +262,7 @@ const legacySteps = [
     manualAdvance: true,
     dimPage: false,
     imageSrc: mascotes.confirmado,
-    text: 'Tudo pronto! Já conheço sua trajetória, seu perfil e sua semana.',
+    text: 'As três velas estão acesas! Já conheço sua trajetória, seu momento e sua semana.',
     nextLabel: 'Continuar',
   },
   {
@@ -277,7 +289,7 @@ const legacySteps = [
     route: '/home',
     imageSrc: mascotes.confirmado,
     placement: 'top',
-    text: 'Agora é hora de colocar meus bigodes para pensar: toque em “Começar análise” para montarmos sua primeira recomendação.',
+    text: 'Agora é hora de colocar meus bigodes para pensar. Toque em “Recomendar meu semestre” para prepararmos sua recomendação.',
   },
 
   {
@@ -299,12 +311,33 @@ const legacySteps = [
     nextLabel: 'Entendi!',
   },
   {
+    targetId: 'first-access-recommendation-pdf',
+    route: '/recomendacao',
+    manualAdvance: true,
+    dimPage: false,
+    imageSrc: mascotes.apresentando,
+    placement: 'top',
+    text: 'Aqui você pode exportar sua recomendação em PDF. Se tiver dúvidas sobre o semestre, leve esse documento para uma conversa com a coordenação do curso ou com o setor de apoio pedagógico.',
+    nextLabel: 'Continuar',
+  },
+  {
+    targetId: 'first-access-recommendation-analyzed',
+    route: '/recomendacao',
+    manualAdvance: true,
+    dimPage: false,
+    imageSrc: mascotes.apresentando,
+    placement: 'top',
+    text: 'Se deseja entender por que outras disciplinas não foram selecionadas, confira a seção “Também analisamos”.',
+    nextLabel: 'Continuar',
+  },
+  {
     route: '/recomendacao',
     standalone: true,
     manualAdvance: true,
     dimPage: false,
     showResumePreview: true,
     imageSrc: mascotes.refletindo,
+    scrollToTop: true,
     text: 'Pronto! Uma jornada de mil disciplinas começa com uma boa escolha... ou algo assim.',
     nextLabel: 'Continuar',
   },
@@ -372,13 +405,13 @@ const institutionalSteps = legacySteps
   .map((step) => ({
     ...step,
     ...(step.text?.startsWith?.('Vamos conhecer sua trajetória') && {
-      text: 'Vamos conferir sua grade oficial, conhecer seu perfil acadêmico e organizar sua semana.',
+      text: 'Estas velas representam os dados que vou considerar. A Trajetória acende ao receber sua matriz oficial; Momento e Agenda, ao concluir o questionário e salvar o cronograma.',
     }),
     ...(step.actionId === 'open-history' && {
-      text: 'A UFSM já enviou seu histórico. Toque nesse cartão para ver a situação das disciplinas na sua grade.',
+      text: 'A vela Trajetória acende quando recebo sua matriz da UFSM. Toque nela para conferir seu histórico e a situação das disciplinas.',
     }),
     ...(step.actionId === 'return-home-after-history' && {
-      text: 'Confira os semestres na grade. Quando quiser continuar o guia, toque em “Início”.',
+      text: 'Confira os semestres na matriz. Quando quiser continuar o guia, toque em “Início”.',
     }),
   }))
 
@@ -386,7 +419,7 @@ export function FirstAccessGuideProvider({ children }) {
   const auth = useStoredAuth()
   const institutional = isInstitutionalSession(auth)
   const steps = institutional ? institutionalSteps : legacySteps
-  const firstName = auth?.perfil?.nome?.trim().split(/\s+/)[0] || 'estudante'
+  const firstName = studentFirstName(auth?.perfil?.nome, 'estudante')
   const navigate = useNavigate()
   const location = useLocation()
   const [userId, setUserId] = useState(currentUserId)
@@ -403,6 +436,9 @@ export function FirstAccessGuideProvider({ children }) {
   const targetRefCallbacks = useRef(new Map())
   const activeStep = steps[stepIndex]
   const target = activeStep?.targetId ? targets[activeStep.targetId] : null
+  const onHome = location.pathname === '/home'
+  const homeGuideActive = onHome && open && !minimized && activeStep?.route === '/home'
+  const balloonTarget = homeGuideActive ? targets['first-access-home-mascot'] : target
 
   const getTargetRef = useCallback((targetId) => {
     if (!targetRefCallbacks.current.has(targetId)) {
@@ -466,7 +502,18 @@ export function FirstAccessGuideProvider({ children }) {
   }, [navigate, userId])
 
   useEffect(() => {
-    if (!open || minimized || !target || activeStep?.targetId === 'first-access-mascot') return undefined
+    if (!open || minimized || !activeStep?.scrollToTop || location.pathname !== activeStep.route) return undefined
+    const frame = window.requestAnimationFrame(() => {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      document.querySelector('.app-viewport__scroll')?.scrollTo({
+        top: 0, behavior: reduceMotion ? 'instant' : 'smooth',
+      })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [activeStep?.scrollToTop, activeStep?.route, location.pathname, open, minimized, stepIndex])
+
+  useEffect(() => {
+    if (!open || minimized || !target || ['first-access-mascot', 'first-access-home-mascot'].includes(activeStep?.targetId)) return undefined
     const frame = window.requestAnimationFrame(() => {
       target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' })
     })
@@ -497,7 +544,7 @@ export function FirstAccessGuideProvider({ children }) {
     return true
   }, [finishGuide, location.pathname, navigate, stepIndex, minimized, steps])
 
-  async function resumeGuide() {
+  const resumeGuide = useCallback(async () => {
     if (checking) return
     const requestedUser = userId
     setChecking(true)
@@ -539,7 +586,7 @@ export function FirstAccessGuideProvider({ children }) {
     } finally {
       setChecking(false)
     }
-  }
+  }, [checking, userId, institutional, stepIndex, steps, targets, location.pathname, navigate, setChecking, setResumeError, setStepIndex, setMinimized])
 
   const completeGuideAction = useCallback((actionId) => {
     const currentStep = steps[stepIndex]
@@ -554,35 +601,58 @@ export function FirstAccessGuideProvider({ children }) {
   }, [advanceFromStep, open, stepIndex, steps])
 
   useEffect(() => {
-    if (!open || minimized || !target || activeStep?.highlightTarget === false) return undefined
+    if (!open || minimized || !target || activeStep?.highlightTarget === false || location.pathname !== activeStep?.route) return undefined
     target.classList.add('first-access-guide__target')
     return () => target.classList.remove('first-access-guide__target')
-  }, [activeStep?.highlightTarget, open, minimized, target])
+  }, [activeStep?.highlightTarget, activeStep?.route, location.pathname, open, minimized, target])
 
+  // Keep context identity stable when a guide target mounts/unmounts.
+  const homeInteractionRef = useRef(null)
+  useEffect(() => {
+    homeInteractionRef.current = { open, minimized, resumeGuide, routeKey: location.key, userId }
+  }, [open, minimized, resumeGuide, location.key, userId])
+  const activateHomeMascot = useCallback((node) => {
+    const current = homeInteractionRef.current
+    if (!current) return
+    if (current.open && current.minimized) current.resumeGuide()
+    else if (!current.open) setAssistantPanel((panel) => panel?.routeKey === current.routeKey ? null : { target: node, routeKey: current.routeKey, userId: current.userId })
+  }, [setAssistantPanel])
+  const homeMascot = useMemo(() => ({
+    imageSrc: homeGuideActive ? (activeStep?.imageSrc || readingMascot) : null,
+    checking: open && checking,
+    error: open ? resumeError : '',
+    label: open && minimized ? 'Retomar guia' : open ? 'Salomão, seu guia' : 'Abrir atalhos do Salomão',
+    onActivate: activateHomeMascot,
+  }), [homeGuideActive, activeStep?.imageSrc, open, checking, resumeError, minimized, activateHomeMascot])
   const contextValue = useMemo(
-    () => ({ getTargetRef, completeGuideAction }),
-    [completeGuideAction, getTargetRef],
+    () => ({ getTargetRef, completeGuideAction, homeMascot }),
+    [getTargetRef, completeGuideAction, homeMascot],
   )
 
   return (
     <FirstAccessGuideContext.Provider value={contextValue}>
       {children}
-      {open && !minimized && target && activeStep?.dimPage !== false && (
+      {homeGuideActive && ['open-history', 'open-questionnaire', 'open-plan', 'start-recommendation'].includes(activeStep?.actionId) && target && targets['first-access-home-mascot'] && (
+        <HomeGuideSpotlight candle={target} mascot={targets['first-access-home-mascot']} />
+      )}
+      {!onHome && open && !minimized && target && activeStep?.dimPage !== false && (
         <div className="first-access-guide__backdrop" aria-hidden="true" />
       )}
       <BalaoMascote
-        target={target}
+        target={balloonTarget}
+        className={homeGuideActive ? 'first-access-guide__home-tip' : ''}
         open={open && !minimized && location.pathname === activeStep?.route}
-        standalone={activeStep?.standalone}
-        placement={activeStep?.placement}
-        imageSrc={activeStep?.imageSrc}
+        standalone={homeGuideActive ? false : activeStep?.standalone}
+        placement={homeGuideActive ? (activeStep?.actionId === 'open-questionnaire' ? 'bottom' : 'top') : activeStep?.placement}
+        imageSrc={homeGuideActive ? undefined : activeStep?.imageSrc}
         text={typeof activeStep?.text === 'function' ? activeStep.text(firstName) : activeStep?.text}
         nextLabel={activeStep?.nextLabel}
         onNext={activeStep?.manualAdvance ? advanceGuideStep : undefined}
-        onClose={() => setMinimized(true)}
+        showCloseButton={Boolean(activeStep?.manualAdvance)}
+        onClose={activeStep?.manualAdvance ? () => setMinimized(true) : undefined}
         closeLabel="Minimizar guia"
       />
-      {(!open || minimized || (activeStep?.showResumePreview && location.pathname === activeStep.route)) && userId && !['/login', '/cadastro', '/'].includes(location.pathname) && (
+      {!onHome && (!open || minimized || (activeStep?.showResumePreview && location.pathname === activeStep.route)) && userId && !['/login', '/cadastro', '/'].includes(location.pathname) && (
         <MinimizedGuide
           buttonRef={mascotTargetRef}
           onResume={open && minimized ? resumeGuide : !open ? (target) => setAssistantPanel((current) => current?.routeKey === location.key ? null : { target, routeKey: location.key, userId }) : undefined}

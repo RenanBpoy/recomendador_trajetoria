@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
-import { AlertCircle, ArrowLeft, CalendarCheck2, Download, Lightbulb, RefreshCw } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { AlertCircle, ArrowLeft, CalendarCheck2, Download, ListChecks, RefreshCw } from 'lucide-react'
 import AppHeader from '../../components/AppHeader/AppHeader'
 import BottomNav from '../../components/BottomNav/BottomNav'
+import { useFirstAccessGuideTarget } from '../../components/FirstAccessGuide/FirstAccessGuideContext'
 import RecommendationDisciplineCard from '../../components/RecommendationDisciplineCard/RecommendationDisciplineCard'
 import ScheduleGrid from '../../components/ScheduleGrid/ScheduleGrid'
 import { applyRecommendationToWeeklyPlan } from '../../services/plan'
@@ -12,8 +14,13 @@ import './Recomendacao.css'
 const recommendationColors = ['mint', 'purple', 'pink', 'blue', 'amber', 'peach', 'lilac', 'sage']
 
 function Recomendacao() {
-  const [recommendation, setRecommendation] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const location = useLocation()
+  const pdfGuideRef = useFirstAccessGuideTarget('first-access-recommendation-pdf')
+  const analyzedGuideRef = useFirstAccessGuideTarget('first-access-recommendation-analyzed')
+  const disciplineCards = useRef(new Map())
+  const preparedRecommendation = location.state?.preparedRecommendation
+  const [recommendation, setRecommendation] = useState(preparedRecommendation || null)
+  const [loading, setLoading] = useState(!preparedRecommendation)
   const [error, setError] = useState('')
   const [applyingPlan, setApplyingPlan] = useState(false)
   const [planFeedback, setPlanFeedback] = useState('')
@@ -35,6 +42,7 @@ function Recomendacao() {
   }
 
   useEffect(() => {
+    if (preparedRecommendation) return undefined
     let active = true
     getCurrentRecommendation()
       .then((data) => active && setRecommendation(data))
@@ -43,11 +51,12 @@ function Recomendacao() {
       ))
       .finally(() => active && setLoading(false))
     return () => { active = false }
-  }, [])
+  }, [preparedRecommendation])
 
   const disciplines = useMemo(() => (
     (recommendation?.disciplinas || []).map((item, index) => ({
       ...item,
+      cardKey: `${item.oferta_turma_id || item.disciplina_codigo}-${index}`,
       codigoPpc: item.disciplina_codigo,
       codigo: item.oferta_disciplina_codigo || item.disciplina_codigo,
       nome: item.disciplina_nome,
@@ -64,6 +73,7 @@ function Recomendacao() {
     discipline.horarios.map((entry) => ({
       _key: `${discipline.oferta_turma_id}-${entry.id}`,
       codigo: discipline.codigo,
+      recommendationCardKey: discipline.cardKey,
       nome_exibicao: discipline.nome,
       tipo_atividade: 'DISCIPLINA',
       dia_semana: entry.dia_semana,
@@ -72,6 +82,18 @@ function Recomendacao() {
       cor: discipline.cor,
     }))
   )), [disciplines])
+
+  function revealDiscipline(entry) {
+    const card = disciplineCards.current.get(entry.recommendationCardKey)
+    if (!card) return
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    card.focus({ preventScroll: true })
+    card.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth', block: 'start', inline: 'nearest' })
+    if (!reduceMotion) card.animate?.([
+      { boxShadow: '0 0 0 3px var(--cyan)' },
+      { boxShadow: '0 0 0 3px transparent' },
+    ], { duration: 1800, easing: 'ease-out' })
+  }
 
   async function exportPdf() {
     if (!recommendation || exportingPdf) return
@@ -132,36 +154,17 @@ function Recomendacao() {
 
         {!loading && !error && recommendation && (
           <>
-            <section className="recommendation-summary">
-              <div className="recommendation-summary__icon"><Lightbulb size={19} /></div>
-              <div>
-                <span>RECOMENDAÇÃO INICIAL</span>
-                <h2>{recommendation.titulo}</h2>
-                <p>{recommendation.mensagem}</p>
-              </div>
-              <strong>{formatRoundedHours(recommendation.horas_semanais)} h/semana</strong>
-              <button className="recommendation-export-button" type="button"
-                disabled={exportingPdf} onClick={exportPdf} aria-busy={exportingPdf}
-                aria-label={exportingPdf ? 'Gerando PDF da recomendação' : 'Exportar recomendação em PDF'}
-                title={exportingPdf ? 'Gerando PDF...' : 'Exportar em PDF'}>
-                {exportingPdf ? <RefreshCw className="recommendation-state__spinner" size={16} aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
-              </button>
-            </section>
-
-              {pdfFeedback && <p className="recommendation-plan-feedback is-success" role="status">{pdfFeedback}</p>}
-              {pdfError && <p className="recommendation-plan-feedback is-error" role="alert">{pdfError}</p>}
-
             <section className="recommendation-schedule" aria-labelledby="recommendation-schedule-title">
               <div className="recommendation-section-heading">
                 <div>
                   <span>CRONOGRAMA SUGERIDO</span>
                   <h2 id="recommendation-schedule-title">Sua semana</h2>
                 </div>
-                <small>
-                  {recommendation.contexto.ano_alvo}/{recommendation.contexto.semestre_alvo}
-                </small>
+                <div className="recommendation-schedule__meta">
+                  <strong>{formatRoundedHours(recommendation.horas_semanais)} h/semana</strong>
+                </div>
               </div>
-              <ScheduleGrid entries={schedule} readOnly endHour={18} footerText={null} />
+              <ScheduleGrid entries={schedule} readOnly onActivateEntry={revealDiscipline} endHour={20} footerText={null} />
               <button
                 className="primary-button recommendation-apply-button"
                 type="button"
@@ -186,7 +189,10 @@ function Recomendacao() {
 
               <div className="recommended-disciplines__list">
                 {disciplines.map((discipline) => (
-                  <RecommendationDisciplineCard key={discipline.codigo} discipline={discipline} />
+                  <div key={discipline.cardKey} className="recommendation-card-target" tabIndex={-1} aria-label={discipline.nome}
+                    ref={(node) => { if (node) disciplineCards.current.set(discipline.cardKey, node); else disciplineCards.current.delete(discipline.cardKey) }}>
+                    <RecommendationDisciplineCard discipline={discipline} />
+                  </div>
                 ))}
                 {!disciplines.length && (
                   <p className="recommendation-empty">
@@ -196,6 +202,18 @@ function Recomendacao() {
               </div>
             </section>
 
+            <div className="recommendation-footer-actions">
+              <button ref={pdfGuideRef} className="recommendation-footer-action" type="button" disabled={exportingPdf} onClick={exportPdf} aria-busy={exportingPdf}>
+                {exportingPdf ? <RefreshCw className="recommendation-state__spinner" size={17} aria-hidden="true" /> : <Download size={17} aria-hidden="true" />}
+                {exportingPdf ? 'Gerando PDF...' : 'Exportar PDF'}
+              </button>
+              <Link ref={analyzedGuideRef} className="recommendation-footer-action" to="/tambem-analisamos">
+                <ListChecks size={17} aria-hidden="true" />
+                Também analisamos
+              </Link>
+              {pdfFeedback && <p className="recommendation-plan-feedback is-success" role="status">{pdfFeedback}</p>}
+              {pdfError && <p className="recommendation-plan-feedback is-error" role="alert">{pdfError}</p>}
+            </div>
           </>
         )}
       </div>

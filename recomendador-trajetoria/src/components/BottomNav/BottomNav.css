@@ -3,7 +3,7 @@
   z-index: 10;
   left: 50%;
   bottom: var(--app-frame-inset);
-  width: min(100vw, 430px);
+  width: min(100vw, var(--app-frame-width));
   height: calc(70px + env(safe-area-inset-bottom));
   min-height: calc(70px + env(safe-area-inset-bottom));
   margin-top: 0;

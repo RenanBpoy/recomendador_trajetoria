@@ -1,4 +1,5 @@
-import { ShieldCheck } from 'lucide-react'
+import { formatStudentName } from '../../utils/studentName.mjs'
+import { ArrowRight, Check, ShieldCheck } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { completeUfsmLogin, confirmUfsmLogin, requestUfsmPortalSignOut, storeAuthSession } from '../../services/auth'
@@ -15,6 +16,7 @@ export default function UfsmCallback() {
   const options = result?.pending.vinculos ?? []
   const multiple = options.length > 1
   const bindingId = multiple ? selected : options[0]?.id
+  const initials = result?.pending.nome.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('')
 
   useEffect(() => {
     let active = true
@@ -46,15 +48,24 @@ export default function UfsmCallback() {
   }
 
   return (
-    <main className="mobile-page login-page">
-      <span className="login-page__brand">Salomão</span>
+    <main className="mobile-page login-page ufsm-access-page">
+      <div className="ufsm-access-page__top">
+        <span className="login-page__brand">Salomão</span>
+        <span className="ufsm-access-page__institution">UFSM</span>
+      </div>
       <section className="ufsm-callback" aria-labelledby="ufsm-callback-title">
+        {result && (
+          <div className="ufsm-callback__identity">
+            <span className="ufsm-callback__initials" aria-hidden="true">{initials}</span>
+            <div><span>Conta autenticada</span><strong>{formatStudentName(result.pending.nome)}</strong></div>
+          </div>
+        )}
         <header className="ufsm-callback__header">
-          <span className="ufsm-callback__icon" aria-hidden="true"><ShieldCheck size={28} /></span>
-          <p className="ufsm-callback__kicker">ACESSO INSTITUCIONAL</p>
-          <h1 id="ufsm-callback-title">{error ? 'Não foi possível entrar' : result ? 'Confirme seu acesso' : 'Concluindo seu login'}</h1>
+          {!result && <span className="ufsm-callback__icon" aria-hidden="true"><ShieldCheck size={28} /></span>}
+          {result && <span className="ufsm-callback__eyebrow">Acesso institucional</span>}
+          <h1 id="ufsm-callback-title">{error ? 'Não foi possível entrar' : result ? 'Confirme seu acesso.' : 'Concluindo seu login'}</h1>
           {!error && !result && <p role="status">Estamos confirmando seu acesso com a UFSM.</p>}
-          {result && <p>Conta autenticada: <strong>{result.pending.nome}</strong></p>}
+          {result && <p>{multiple ? 'Escolha o vínculo que deseja usar no Salomão.' : 'Confira seu vínculo para continuar no Salomão.'}</p>}
         </header>
         {error && <>
           <p className="form-feedback is-error" role="alert">{error}</p>
@@ -68,10 +79,11 @@ export default function UfsmCallback() {
                 {options.map((binding) => (
                   <label className="ufsm-callback__binding" key={binding.id}>
                     <input type="radio" name="vinculo" checked={selected === binding.id} onChange={() => setSelected(binding.id)} />
-                    <span>
+                    <span className="ufsm-callback__binding-copy">
                       <strong>{binding.curso_nome || `Curso ${binding.curso_codigo}`}</strong>
                       <small>Matrícula {binding.matricula}</small>
                     </span>
+                    <span className="ufsm-callback__check" aria-hidden="true"><Check size={12} /></span>
                   </label>
                 ))}
               </fieldset>
@@ -82,6 +94,7 @@ export default function UfsmCallback() {
             )}
             <button className="primary-button" type="submit" disabled={!bindingId || submitting}>
               {submitting ? 'Entrando…' : 'Continuar'}
+              <ArrowRight size={19} aria-hidden="true" />
             </button>
             {!submitting && <Link className="ufsm-callback__back" to="/login" replace onClick={requestUfsmPortalSignOut}>Trocar de conta</Link>}
           </form>

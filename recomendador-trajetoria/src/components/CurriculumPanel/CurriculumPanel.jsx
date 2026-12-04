@@ -1,6 +1,7 @@
 import { Check, Clock3, Pause, Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { buildCurriculumProgress } from '../../utils/curriculum'
+import { summarizeProgress } from '../../hooks/useAcademicProgress'
 import './CurriculumPanel.css'
 
 const statusVisuals = {
@@ -14,10 +15,10 @@ const summaryItems = [
   { key: 'approved', label: 'Concluídas', tone: 'green', icon: Check },
   { key: 'pending', label: 'Pendentes', tone: 'blue', icon: Clock3 },
   { key: 'failed', label: 'Reprovadas', tone: 'pink', icon: X },
-  { key: 'interrupted', label: 'Não concluídas', tone: 'yellow', icon: Pause },
+  { key: 'interrupted', label: 'Interrompidas', tone: 'yellow', icon: Pause },
 ]
 
-function CurriculumPanel({ components, history, manualMappings, loading, onSelectEquivalence }) {
+function CurriculumPanel({ curriculum, components, history, manualMappings, loading, onSelectEquivalence }) {
   const [activeSemester, setActiveSemester] = useState(1)
   const [search, setSearch] = useState('')
 
@@ -46,8 +47,10 @@ function CurriculumPanel({ components, history, manualMappings, loading, onSelec
     count: progress.filter((component) => component.estado_academico.key === item.key).length,
   }))
 
+  const summary = summarizeProgress(progress, curriculum)
+
   if (loading) {
-    return <div className="curriculum-panel curriculum-panel__state" role="status">Carregando grade e histórico...</div>
+    return <div className="curriculum-panel curriculum-panel__state" role="status">Carregando matriz e histórico...</div>
   }
 
   if (progress.length === 0) {
@@ -56,6 +59,22 @@ function CurriculumPanel({ components, history, manualMappings, loading, onSelec
 
   return (
     <div className="curriculum-panel">
+      <section className="grade-overview" aria-label="Panorama do curso">
+        <div className="grade-progress-ring" style={{ '--grade-progress': `${summary.percentage}%` }}>
+          <div className="grade-progress-ring__center">
+            <strong>{summary.percentage}%</strong>
+            <span>do curso</span>
+          </div>
+        </div>
+      <div className="course-stats">
+        {stats.map(({ key, count, label, tone, icon: Icon }) => (
+          <article key={key} className={`course-stat course-stat--${tone}`}>
+            <div className="course-stat__value"><Icon size={18} strokeWidth={2.5} aria-hidden="true" /><strong>{count}</strong></div>
+            <span>{label}</span>
+          </article>
+        ))}
+      </div>
+      </section>
       <div className="semester-tabs" aria-label="Semestres">
         {semesters.map((semester) => (
           <button
@@ -80,15 +99,6 @@ function CurriculumPanel({ components, history, manualMappings, loading, onSelec
           aria-label="Buscar disciplina"
         />
       </label>
-
-      <div className="course-stats">
-        {stats.map(({ key, count, label, tone, icon: Icon }) => (
-          <article key={key} className={`course-stat course-stat--${tone}`}>
-            <div className="course-stat__value"><Icon size={18} strokeWidth={2.5} aria-hidden="true" /><strong>{count}</strong></div>
-            <span>{label}</span>
-          </article>
-        ))}
-      </div>
 
       <section className="course-list">
         <header>
